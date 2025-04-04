@@ -1,27 +1,25 @@
-import pandas as pd
-import pandas as pd
-import numpy as np
-import seaborn as sns
-import matplotlib.pyplot as plt
-from sklearn.decomposition import PCA
-import torch.nn as nn
-import torch
-import sys
-sys.path.append('../../DGD_folder/')  # fix the path
-import dgd
-from dgd.latent import RepresentationLayer, GaussianMixture
 import os
 import pickle
+import argparse
+import pandas as pd
+import numpy as np
 from tqdm import tqdm
+import seaborn as sns
+import matplotlib.pyplot as plt
+import torch
+import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from sklearn.model_selection import train_test_split
+from sklearn.decomposition import PCA
 from utils import generate_high_dimensional_spherical_data, SphericalDataset, create_dataloaders
 from utils import dgd_train, dgd_test, vae_train, vae_test, extract_latent_representations
 from plot import plot_complete_loss,plot_loss,plot_pca, plot_tsne
-from models import Simple_Decoder,Simple_VAE
-from utils import perform_kmeans
-import argparse
+from models import Simple_Decoder,Simple_VAE,perform_kmeans
+import sys
+sys.path.append('../../DGD_folder/')
+import dgd
+from dgd.latent import RepresentationLayer, GaussianMixture
 
 parser = argparse.ArgumentParser()
 

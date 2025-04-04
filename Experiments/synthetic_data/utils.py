@@ -447,7 +447,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
     return train_losses, val_losses,model
 
 
-def vae_test(model,test_loader,device='cpu'):
+def test_vae(model,test_loader,device='cpu'):
     """
     Test the VAE model.
     """
