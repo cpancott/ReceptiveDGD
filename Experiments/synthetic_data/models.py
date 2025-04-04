@@ -27,9 +27,7 @@ class Simple_Decoder(nn.Module):
         )
 
     def forward(self, x):
-
         x = self.sequential(x)  
-
         return x
     
 
@@ -99,6 +97,9 @@ def vae_loss(recon_x, x, mu, logvar):
     return mse , kl
 
 def perform_kmeans(x, y, n_clusters=10, max_iter=1000,lab='train',dir='./'):
+    """
+    Perform KMeans clustering on the data and compute NMI and ARI scores.
+    """
     
     model = KMeans(n_clusters=n_clusters, max_iter=max_iter, init='k-means++', random_state=42)
     y_pred = model.fit_predict(x)
