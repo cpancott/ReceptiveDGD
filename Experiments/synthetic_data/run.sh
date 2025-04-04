@@ -1,9 +1,9 @@
 #!/bin/bash
 
-models=('DGD' 'VAE')
+models=('DGD','VAE')
 std_devs=(0.1 1)
 coef_radii=(0.2 0.5 1)
-n_samples_list=(100 150 200 500 1000 2000)
+n_samples_list=(50 100 150 200 500 1000 2000)
 n_features_list=(100000 200000 500000)
 hidden_dims=(20 50 100 200)
 runs=(1 2 3 4 5)

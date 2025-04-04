@@ -1,0 +1,2 @@
+we should probably add the weights in the loss during train given that kl loss or GMM can be bigger and guide the training.
+now is commented

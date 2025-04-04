@@ -12,7 +12,7 @@ from utils import dgd_train, dgd_test, vae_train, vae_test, extract_latent_repre
 from plot import plot_complete_loss,plot_loss,plot_pca, plot_tsne
 from models import Simple_Decoder,Simple_VAE,perform_kmeans
 import sys
-sys.path.append('../../src/dgd/')
+sys.path.append('../../src')
 import dgd
 from dgd.latent import RepresentationLayer, GaussianMixture
 
@@ -99,7 +99,3 @@ if model=='DGD':
     plot_tsne(test_rep.z.detach().cpu().numpy(), y_test, "TSNE test",directory=save_directory)
 
     nmi_test,ari_test = perform_kmeans(test_rep.z.detach().cpu().numpy(), y_test,lab='test',dir=save_directory)
-
-else:
-    print('Model not recognized')
-    raise ValueError('Model not recognized')
