@@ -1,23 +1,18 @@
 import os
 import pickle
 import argparse
-import pandas as pd
 import numpy as np
 from tqdm import tqdm
-import seaborn as sns
-import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
-from sklearn.model_selection import train_test_split
 from sklearn.decomposition import PCA
 from utils import generate_high_dimensional_spherical_data, SphericalDataset, create_dataloaders
 from utils import dgd_train, dgd_test, vae_train, vae_test, extract_latent_representations
 from plot import plot_complete_loss,plot_loss,plot_pca, plot_tsne
 from models import Simple_Decoder,Simple_VAE,perform_kmeans
 import sys
-sys.path.append('../../DGD_folder/')
+sys.path.append('../../src/dgd/')
 import dgd
 from dgd.latent import RepresentationLayer, GaussianMixture
 
@@ -26,11 +21,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--model', type=str, default='VAE')
 parser.add_argument('--n_samples', type=int, default ='number of samples', required=True)
 parser.add_argument('--n_features', type=int, required=True)
-parser.add_argument('--hidden_dim', type=int, help='latent space dimension',required=True)
+parser.add_argument('--hidden_dim', type=int, help='hidden dimension',required=True)
 parser.add_argument('--n_epochs',type=int,required=False,default=100)
-parser.add_argument('--model',type=str,default='VAE')
 parser.add_argument('--run',type=int)
-parser.add_argument('--std_dev',type=float,default=0.05)
+parser.add_argument('--std_dev',type=float,default=0.1)
 parser.add_argument('--device',default='cpu')
 parser.add_argument('--early_stopping',type=str,default='True')
 parser.add_argument('--coef_radius',type=float,default=1.0)
@@ -47,8 +41,6 @@ run=args.run
 device=args.device
 early_stopping= (args.early_stopping =='True')
 coef_radius=args.coef_radius
-model=args.model
-
 n_spheres = 10           
 std_dev = args.std_dev            
 save_directory=f'./std_dev_{std_dev}_coef_{coef_radius}/{model}/samples_{n_samples}_features_{n_features}_hdim_{hidden_dim}/Run_{run}/'
