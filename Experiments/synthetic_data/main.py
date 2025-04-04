@@ -70,16 +70,9 @@ train_loader,val_loader,test_loader,len_train,len_val,len_test,y_train,y_val,y_t
 
 if model=='VAE':
 
-    model=Simple_VAE(output_features, hidden_dim, z_dim)
-
-    model=model.to(device)
-
+    model=Simple_VAE(output_features, hidden_dim, z_dim).to(device)
     train_loss,val_loss,model=vae_train(model, train_loader, val_loader, epochs=epochs, beta=1.0, learning_rate=1e-3,device=device,directory=save_directory,early_stopping=early_stopping)
-
-    train_rep=extract_latent_representations(model,train_loader)
-
     test_loss,model=vae_test(model,test_loader,device=device)
-
     test_rep=extract_latent_representations(model,test_loader)
 
     with open(os.path.join(save_directory, 'test_loss_history.pkl'), 'wb') as f:
@@ -93,43 +86,18 @@ if model=='VAE':
     plot_pca(test_rep.numpy(), y_test, "PCA test",directory=save_directory)
     plot_tsne(test_rep.numpy(), y_test, "TSNE test",directory=save_directory)
 
-    nmi_train,ari_train = perform_kmeans(train_rep.numpy(), y_train,lab='train',dir=save_directory)
     nmi_test,ari_test = perform_kmeans(test_rep.numpy(), y_test,lab='test',dir=save_directory) 
 
 if model=='DGD':
 
-    dgd = Simple_Decoder(z_dim, output_features, hidden_dim)
-
+    dgd = Simple_Decoder(z_dim, output_features, hidden_dim).to(device)
     gmm = GaussianMixture(dim=z_dim,n_mix_comp=1).to(device)
+    rep = RepresentationLayer(n_rep=z_dim,n_sample=len_train,value_init="zero").to(device)
+    val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len_val,value_init="zero").to(device)
+    test_rep = RepresentationLayer(n_rep=z_dim,n_sample=len_test,value_init="zero").to(device)
 
-    rep = RepresentationLayer(
-        n_rep=z_dim,
-        n_sample=len_train,
-        value_init="zero"
-    )
-
-    val_rep = RepresentationLayer(
-        n_rep=z_dim,
-        n_sample=len_val,
-        value_init="zero"
-    )
-
-    test_rep = RepresentationLayer(
-        n_rep=z_dim,
-        n_sample=len_test,
-        value_init="zero"
-    )
-
-
-    gmm.to(device)
-    rep.to(device)
-    val_rep.to(device)
-    test_rep.to(device)
-
-    dgd.to(device)
-
-    model, gmm, epoch , rep , val_rep, train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=Training(directory=save_directory,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, rep=rep,val_rep=val_rep, gmm=gmm,early_stopping=early_stopping)
-    model, gmm, test_rep, test_history_rec=Testing(model, test_loader, rep=rep, test_rep=test_rep, gmm=gmm)
+    model, gmm, epoch , rep , val_rep, train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=dgd_train(directory=save_directory,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, rep=rep,val_rep=val_rep, gmm=gmm,early_stopping=early_stopping)
+    model, gmm, test_rep, test_history_rec=dgd_test(model, test_loader, rep=rep, test_rep=test_rep, gmm=gmm)
 
     with open(os.path.join(save_directory, 'test_mse_history.pkl'), 'wb') as f:
         pickle.dump({'test_history_rec': test_history_rec},f)
@@ -140,9 +108,7 @@ if model=='DGD':
     plot_pca(test_rep.z.detach().cpu().numpy(), y_test, "PCA test",directory=save_directory)
     plot_tsne(test_rep.z.detach().cpu().numpy(), y_test, "TSNE test",directory=save_directory)
 
-    nmi_train,ari_train = perform_kmeans(rep.z.detach().cpu().numpy(), y_train,lab='train',dir=save_directory)
     nmi_test,ari_test = perform_kmeans(test_rep.z.detach().cpu().numpy(), y_test,lab='test',dir=save_directory)
-
 
 else:
     print('Model not recognized')
