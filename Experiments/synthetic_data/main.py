@@ -137,18 +137,11 @@ if model=='DGD':
     plot_loss(path=save_directory,dir_to_save=save_directory)
     plot_complete_loss(path=save_directory,dir_to_save=save_directory)
 
-    plot_pca(rep.z.detach().cpu().numpy(), y_train, "PCA train",directory=save_directory)
     plot_pca(test_rep.z.detach().cpu().numpy(), y_test, "PCA test",directory=save_directory)
-
-    plot_tsne(rep.z.detach().cpu().numpy(), y_train, "TSNE train",directory=save_directory)
     plot_tsne(test_rep.z.detach().cpu().numpy(), y_test, "TSNE test",directory=save_directory)
 
     nmi_train,ari_train = perform_kmeans(rep.z.detach().cpu().numpy(), y_train,lab='train',dir=save_directory)
     nmi_test,ari_test = perform_kmeans(test_rep.z.detach().cpu().numpy(), y_test,lab='test',dir=save_directory)
-
-
-
-
 
 
 else:
