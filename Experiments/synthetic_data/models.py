@@ -63,14 +63,14 @@ class Decoder(nn.Module):
         h3 = torch.relu(self.fc3(z))
         return self.fc4(h3)
 
-class VAE(nn.Module):
+class Simple_VAE(nn.Module):
     """
     Variational Autoencoder (VAE) model.
     This model consists of an encoder and a decoder.
     The encoder maps the input data to a latent representation, and the decoder reconstructs the data from the latent representation.
     """
     def __init__(self, input_dim, hidden_dim, latent_dim):
-        super(VAE, self).__init__()
+        super(Simple_VAE, self).__init__()
         self.encoder = Encoder(input_dim, hidden_dim, latent_dim)
         self.decoder = Decoder(latent_dim, hidden_dim, input_dim)
 

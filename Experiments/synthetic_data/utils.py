@@ -335,7 +335,7 @@ def dgd_test(model, test_loader, rep, test_rep, gmm,learning_rate_rep=1e-2, epoc
 
 
 
-def train_vae(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rate=1e-3, device='cpu', directory='./', patience=10,early_stopping=True):
+def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rate=1e-3, device='cpu', directory='./', patience=10,early_stopping=True):
     """
     Train the VAE model.
     """
@@ -447,7 +447,7 @@ def train_vae(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
     return train_losses, val_losses,model
 
 
-def test_vae(model,test_loader,device='cpu'):
+def vae_test(model,test_loader,device='cpu'):
     """
     Test the VAE model.
     """
