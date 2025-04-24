@@ -1,2 +1,16 @@
-we should probably add the weights in the loss during train given that kl loss or GMM can be bigger and guide the training.
-now is commented
+# Synthetic data
+
+- we should probably add the weights in the loss during train given that kl loss or GMM can be bigger and guide the training.
+  now is commented
+
+- we have to upload data to Zenodo (enter with your ORCID). we will create a unique folder.zip for synthetic_data simulations and models for ICGC dataset reproducibility.
+
+
+- modify path in reproducibility notebook
+
+
+- Create a README for run.sh file for reproduce experiments
+
+
+- Once you have created the ZENODO link remove simulations.zip
+
