@@ -1,8 +1,8 @@
 ## Example Usage
 
-For example usage run `python ./src/main.py`
+For example usage run `python ./src/main.py --model dgd`
 
-The main file will call the standard configuration and execute the training and validation for a demo dataset with 10 clusters.
+The main file will call the standard configuration and execute the training and validation for the dgd with a receptive field on a demo dataset with 10 clusters.
 After execution in the `Experiments` folder you can find loss functions for train and validation, PCA plot of the latent spaces
 and `.csv` files for lower dimensional representation of the input data.
 
