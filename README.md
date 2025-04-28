@@ -2,7 +2,7 @@
 
 
 <div style="text-align: center;">
-  <img src="Images/DGD_logo.jpeg" alt="DGD Logo" width="60%" height="auto" />
+  <img src="Images/DGD_logo.jpeg" alt="DGD Logo" height="auto" />
 </div>
 
 This repository contains the code and resources to reproduce the paper results.
