@@ -1,40 +1,42 @@
 # A Generative Model for Dimensionality Reduction with Millions of Features and Few Samples
 
-This repository contains the code and resources for a generative approach to dimensionality reduction in settings with millions of features and very few samples.
+This repository contains the code and resources to reproduce the paper results.
 
 ## Repository Structure
 
 ```
 src/
     Code for running:
-        - Deep Generative Dimensionality reduction (DGD)
+        - Deep Generative Decoder (DGD) with a receptive field layer
         - Variational Autoencoder (VAE) with a receptive field layer
-    Includes a README.md with example commands to run the models via command line.
+    Includes a README.md with example commands to run the models via command line on a toy dataset.
 
 data/
-    Folder where you should place the downloaded datasets from Zenodo.
+    Folder where you can find some datasets used to reproduce experiments
 
 Experiments/
-    - Code and notebooks for simulations on synthetic datasets.
+    - Code and notebooks for reproducing results on synthetic datasets.
     - Code and notebooks for reproducing results on the ICGC dataset.
 ```
 
-## Data
-
-To reproduce the experiments from the paper, you must download the results from Zenodo at the following link:
-
-https://zenodo.org/record/example-link
-
-After downloading, place the contents inside the data/ folder.
-
 ## Getting Started
 
-1. Clone the repository:
-```
-git clone https://github.com/your-repository-name.git
-cd your-repository-name
+### 1. Installation
+
+#### Set up Conda Environment
+```bash
+# Create a new conda environment
+conda create -n DGD_dim_reduction python=3.10.12
+
+# Activate the environment
+conda activate DGD_dim_reduction
+
+# Install required packages
+pip install -r requirements.txt
 ```
 
-2. Download the required data from Zenodo and place it into the data/ folder.
+### 2. Running Examples
+Follow the instructions inside `src/README.md` to run the models on the example dataset.
 
-3. Follow the instructions inside src/README.md to run the models on the example dataset.
+### 3. Reproducing Results
+Navigate through the `Experiments` folder to reproduce the results from the paper.
