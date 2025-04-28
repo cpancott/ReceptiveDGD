@@ -1,4 +1,4 @@
 To rerun the experiments from bash:
 
-- chomod +x ./run.sh
+- chmod +x ./run.sh
 - ./run.sh
