@@ -5,5 +5,4 @@ Please refer https://daco.icgc-argo.org/ to apply for controlled data.
 
 In this folder we provide the notebook to reproduce paper plots and results.
 We also provide the code use to generate somatic mutation dataset from the ICGC dataset
-from the MAF files and the code for the DGD and VAE models with the Receptive Field introduced in the paper.
 
