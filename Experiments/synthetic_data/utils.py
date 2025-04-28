@@ -169,7 +169,7 @@ def dgd_train(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
     train_history_gmm, val_history_gmm = [], []
 
     mse_loss = torch.nn.MSELoss(reduction='sum')
-    #weight_mse=10000
+    weight_mse=10000
 
     best_val_loss = float('inf')
     patience_counter = 0
@@ -193,7 +193,7 @@ def dgd_train(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             
             z = rep(index)
             y = model(z)
-            recon_loss = mse_loss(y, x) #*weight_mse
+            recon_loss = mse_loss(y, x) *weight_mse
 
             distrib_loss = gmm(z).sum() 
 
@@ -234,7 +234,7 @@ def dgd_train(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             z = val_rep(index_rep)
             y = model(z)
 
-            recon_loss = mse_loss(y, x) #*weight_mse
+            recon_loss = mse_loss(y, x) *weight_mse
             distrib_loss = gmm(z).sum()
             val_loss = recon_loss + distrib_loss
             val_loss.backward()
@@ -286,6 +286,7 @@ def dgd_train(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
 
 
 def dgd_test(model, test_loader, rep, test_rep, gmm,learning_rate_rep=1e-2, epochs=300, directory='./', device='cpu'):
+
     """
     Test the DGD model.
     """
@@ -294,7 +295,7 @@ def dgd_test(model, test_loader, rep, test_rep, gmm,learning_rate_rep=1e-2, epoc
 
     test_history_rec= []
     mse_loss = torch.nn.MSELoss(reduction='sum')
-    #weight_mse=10000
+    weight_mse=10000
     
     for epoch in range(epochs):
         
@@ -313,7 +314,7 @@ def dgd_test(model, test_loader, rep, test_rep, gmm,learning_rate_rep=1e-2, epoc
             z = test_rep(index_rep)
             y = model(z)
 
-            recon_loss = mse_loss(y, x)#*weight_mse
+            recon_loss = mse_loss(y, x)*weight_mse
             distrib_loss = gmm(z).sum()
             test_loss = recon_loss + distrib_loss
             test_loss.backward()
@@ -361,8 +362,8 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
 
             reconstruction, mu, logvar,z = model(batch_data)
             mse_loss, kl_loss = vae_loss(reconstruction, batch_data, mu, logvar)
-            #weight_mse=10000
-            loss = kl_loss+mse_loss#*weight_mse
+            weight_mse=10000
+            loss = kl_loss+mse_loss*weight_mse
 
             if torch.isnan(loss):
                 print("NaN detected in training loss. Stopping training.")
@@ -373,7 +374,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
 
-            train_mse += mse_loss.item()#*weight_mse
+            train_mse += mse_loss.item()*weight_mse
             train_kl += kl_loss.item()
             train_total += loss.item()
 
@@ -393,14 +394,14 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
 
                 reconstruction, mu, logvar,z = model(batch_data)
                 mse_loss, kl_loss = vae_loss(reconstruction, batch_data, mu, logvar)
-                loss = kl_loss + mse_loss#*weight_mse
+                loss = kl_loss + mse_loss*weight_mse
 
                 if torch.isnan(loss):
                     print("NaN detected in validation loss. Stopping training.")
                     stop_training = True
                     break
 
-                val_mse += mse_loss.item()#*weight_mse
+                val_mse += mse_loss.item()*weight_mse
                 val_kl += kl_loss.item()
                 val_total += loss.item()
 
@@ -455,14 +456,14 @@ def vae_test(model,test_loader,device='cpu'):
     test_mse, test_kl = 0, 0
 
     test_losses = {"Mse": [], "Kl": [], "Total": []}
-    #weight_mse=10000
+    weight_mse=10000
     with torch.no_grad():
         for batch_data, _ in tqdm(test_loader):
             batch_data = batch_data.to(device)
 
             reconstruction, mu, logvar,z = model(batch_data)
             mse_loss, kl_loss = vae_loss(reconstruction, batch_data, mu, logvar)
-            loss = kl_loss + mse_loss#*weight_mse
+            loss = kl_loss + mse_loss*weight_mse
 
 
             if torch.isnan(loss):
@@ -470,7 +471,7 @@ def vae_test(model,test_loader,device='cpu'):
                 stop_training = True
                 break
 
-            test_mse += mse_loss.item() #*weight_mse
+            test_mse += mse_loss.item() *weight_mse
             test_kl += kl_loss.item()
             
         d_x = len(test_loader.dataset) * batch_data.shape[1]

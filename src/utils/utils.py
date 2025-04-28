@@ -1,0 +1,98 @@
+import math
+from sklearn.decomposition import PCA
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+def compute_decoder_params(output_features, window_size, overlap):
+
+    if window_size > output_features:
+        return 1, window_size - output_features 
+
+    if overlap >= window_size:
+        raise ValueError("Overlap must be smaller than window size")
+
+    num_neurons = math.ceil((output_features - window_size) / (window_size - overlap)) + 1
+    total_length_needed = (window_size - overlap) * (num_neurons - 1) + window_size
+    padding_needed = max(0, total_length_needed - output_features)
+
+    return num_neurons, padding_needed
+
+
+def PCA_latent(rep_train, rep_val, y_train=None, y_val=None, dir_to_save='./', model='dgd'):
+
+
+    if model=='dgd':
+        pca = PCA(n_components=2)  # Reduce to 2 components (for 2D plotting)
+        train_lat = pca.fit_transform(rep_train.z.detach().cpu().numpy())
+        val_lat = pca.transform(rep_val.z.detach().cpu().numpy())  # Use transform to apply the same PCA
+    else:
+        pca = PCA(n_components=2)  # Reduce to 2 components (for 2D plotting)
+        train_lat = pca.fit_transform(rep_train)
+        val_lat = pca.transform(rep_val)  # Use transform to apply the same PCA
+
+    df_train = pd.DataFrame({
+        "Dim 1": train_lat[:, 0],
+        "Dim 2": train_lat[:, 1]
+    })
+
+    df_val = pd.DataFrame({
+        "Dim 1": val_lat[:, 0],
+        "Dim 2": val_lat[:, 1]
+    })
+
+    # Add label columns if available
+    if y_train is not None:
+        df_train['label'] = list(y_train)
+    else:
+        df_train['label'] = 'no_label'
+
+    if y_val is not None:
+        df_val['label'] = list(y_val)
+    else:
+        df_val['label'] = 'no_label'
+
+    # Determine labels
+    all_labels = pd.concat([df_train['label'], df_val['label']]).unique()
+    sorted_labels = [label for label in all_labels]
+    palette = sns.color_palette("hls", len(sorted_labels))
+    label_palette = dict(zip(sorted_labels, palette))
+
+    # Plotting
+    fig, axes = plt.subplots(1, 2, figsize=(16, 8), constrained_layout=True)
+
+    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_train,
+                    palette=label_palette, ax=axes[0], s=50,
+                    edgecolor='gray', linewidth=0.4)
+
+    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_val,
+                    palette=label_palette, ax=axes[1], s=50,
+                    edgecolor='gray', linewidth=0.4)
+
+    # Remove duplicate legends if only 'no_label' exists
+    if not (y_train is None and y_val is None):
+        axes[0].get_legend().remove()
+        axes[1].get_legend().remove()
+
+        legend_elements = [plt.Line2D([0], [0], marker='o', color='w', label=label,
+                                      markerfacecolor=label_palette[label], markeredgecolor='gray',
+                                      markersize=10, markeredgewidth=0.5)
+                           for label in sorted_labels]
+        fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1), title='Label')
+    else:
+        # No labels: remove legends
+        axes[0].legend_.remove()
+        axes[1].legend_.remove()
+
+    # Grid and titles
+    axes[0].grid()
+    axes[1].grid()
+    axes[0].set_title('Train')
+    axes[1].set_title('Validation')
+
+    # Save
+    plt.savefig(f'{dir_to_save}/PCA_latent.png', bbox_inches='tight')
+    plt.close()
+
+
+
