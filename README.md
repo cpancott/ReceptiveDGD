@@ -1,8 +1,9 @@
 # A Generative Model for Dimensionality Reduction with Millions of Features and Few Samples
 
 
-<img src="Images/DGD_logo.jpeg" alt="DGD Logo" width="100%" height="300" />
-
+<div style="text-align: center;">
+  <img src="Images/DGD_logo.jpeg" alt="DGD Logo" width="60%" height="auto" />
+</div>
 
 This repository contains the code and resources to reproduce the paper results.
 
