@@ -18,6 +18,8 @@ def parse_args():
     parser.add_argument('--class_weights', type=int, default=100)
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
+    parser.add_argument('--hidden_layers', type=int, default=2)
+    parser.add_argument('--multi_class', action='store_true', help='Use multi-class classification for each output feature')
     
     return parser.parse_args()
 
