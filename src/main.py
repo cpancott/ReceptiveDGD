@@ -23,13 +23,8 @@ def main():
     model,data_path,batch_size,mixture = args.model,args.data_dir,args.batch_size,args.mixture
     z_dim,window_size,overlap,device = args.z_dim,args.window_size,args.overlap,args.device
     hidden_layers, epochs, dropout = args.hidden_layers, args.epochs,args.dropout
-    weights_1,multi_class = args.class_weights,args.multi_class
+    weights_1= args.class_weights
     num_workers = args.num_workers
-
-    if multi_class in [True,'True','true']:
-        multi_class=True
-    else:
-        multi_class=False
 
     # Path
 
@@ -50,14 +45,19 @@ def main():
 
     output_features=output_features
     intermediate_dim,_=compute_decoder_params(output_features,window_size,overlap)
-
     
-    # Models instantiation
+    def infer_n_classes_from_df(df):
+        unique_vals = np.unique(df.values)
+        if len(unique_vals) <= 2:
+            return 1
+        else:
+            return len(unique_vals)    
+
+    n_classes = infer_n_classes_from_df(X_train)
 
     if model=='dgd':
-    
 
-        dgd = Receptive_Decoder(z_dim, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout).to(device)
+        dgd = Receptive_Decoder(z_dim, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout,n_classes).to(device)
         gmm = GaussianMixture(dim=z_dim,n_mix_comp=mixture).to(device)
         rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_train),value_init="zero").to(device)
         val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_val),value_init="zero").to(device)
@@ -69,7 +69,7 @@ def main():
 
         # Model Training
         model, gmm, epoch , rep , val_rep,train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, 
-                                                                                                                                        rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1,multi_class=multi_class)
+                                                                                                                                         rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1,n_classes=n_classes)
         # Save representation
         print('Saving representation...')
         pd.DataFrame(rep.z.detach().cpu().numpy()).to_csv(f'{dir_save}/rep_train.csv', index=False)
@@ -86,7 +86,7 @@ def main():
             latent_dim=z_dim,
             intermediate_dim=intermediate_dim,
             window_size=window_size, hidden_layers=hidden_layers,
-            overlap=overlap,n_classes=3 if multi_class else 1,
+            overlap=overlap,n_classes=n_classes,dropout=dropout
         ).to(device)
         
         #vae=nn.DataParallel(vae).to(device)
@@ -94,7 +94,7 @@ def main():
         print('Start VAE Training')
         print('')
 
-        model, x_rec, x_rec_val, mu,mu_val, logvar,logvar_val, epoch, train_history_rec,val_history_rec = train_vae(vae, train_loader, val_loader, n_epochs=epochs, device=device ,weights_1=weights_1,directory=dir_save,multi_class=multi_class)
+        model, x_rec, x_rec_val, mu,mu_val, logvar,logvar_val, epoch, train_history_rec,val_history_rec = train_vae(vae, train_loader, val_loader, n_epochs=epochs, device=device ,weights_1=weights_1,directory=dir_save,n_classes=n_classes)
         
         print('Saving representation...')
         pd.DataFrame(mu).to_csv(f'{dir_save}/rep_train.csv', index=False)

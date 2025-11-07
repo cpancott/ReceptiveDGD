@@ -9,7 +9,7 @@ from dgd.latent import RepresentationLayer, GaussianMixture
 
 class Receptive_Decoder(nn.Module):
     def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap,
-                 hidden_layers, dropout=0.2, n_classes=3):
+                 hidden_layers, dropout, n_classes):
         super().__init__()
         self.output_features = output_features
         self.input_features = input_features
@@ -32,7 +32,10 @@ class Receptive_Decoder(nn.Module):
         self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
         self.biases = nn.Parameter(torch.zeros(1, output_features, n_classes))
 
-        self.classifier = nn.Linear(output_features, output_features * n_classes)
+        if n_classes > 1:
+            self.classifier = nn.Linear(output_features, output_features * n_classes)
+        else:
+            self.classifier = None
 
     def forward(self, x):
         x = self.intermediate_layers(x)
@@ -60,89 +63,15 @@ class Receptive_Decoder(nn.Module):
             pad = torch.zeros((batch_size, self.output_features - final_output.size(1)), device=device)
             final_output = torch.cat([final_output, pad], dim=1)
 
-        logits = self.classifier(final_output)
-        logits = logits.view(batch_size, self.output_features, self.n_classes)
-        logits = logits + self.biases
-        return logits
+        if self.n_classes == 1:
+            final_output = final_output + self.biases.squeeze(2)
+            return final_output
+        else:
+            logits = self.classifier(final_output)
+            logits = logits.view(batch_size, self.output_features, self.n_classes)
+            logits = logits + self.biases
+            return logits
 
-class Receptive_Decoder_(nn.Module):
-    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout=0.2):
-        super(Receptive_Decoder_, self).__init__()
-        self.output_features = output_features
-        self.input_features = input_features
-        self.intermediate_dim = intermediate_dim
-        self.window_size = window_size
-        self.overlap = overlap
-        self.dropout = dropout
-        self.hidden_layers = hidden_layers
-
-        layers = []
-        in_dim = input_features
-
-        for i in range(int(hidden_layers)):
-            out_dim = in_dim * 2  
-            layers.extend([
-                nn.Linear(in_dim, out_dim),
-                nn.GELU(),
-                nn.Dropout(self.dropout)
-            ])
-            in_dim = out_dim  
-
-        layers.extend([
-            nn.Linear(in_dim, self.intermediate_dim),
-            nn.GELU()
-        ])
-
-        self.intermediate_layers = nn.Sequential(*layers)
-        self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
-        self.biases = nn.Parameter(torch.zeros(1,self.output_features))
-
-    def forward(self, x):
-        # Apply intermediate layers to x
-        x = self.intermediate_layers(x)  # Shape: (batch_size, intermediate_dim)
-
-        # Compute block contributions
-        x = x.unsqueeze(2)  # Shape: (batch_size, intermediate_dim, 1)
-        weights = self.weights.unsqueeze(0)  # Shape: (1, intermediate_dim, window_size)
-        block_contributions = x * weights    # Shape: (batch_size, intermediate_dim, window_size)
-
-        # Calculate main_length and total_output_length
-        main_length = self.window_size - self.overlap
-        total_output_length = main_length * self.intermediate_dim + self.overlap
-
-        # Prepare indices for assembling the final output
-        batch_size = x.size(0)
-        device = x.device
-
-        # Compute the starting indices for each block
-        start_indices = torch.arange(self.intermediate_dim, device=device) * main_length  # Shape: (intermediate_dim,)
-        # Compute the indices for each position within a block
-        block_positions = torch.arange(self.window_size, device=device)  # Shape: (window_size,)
-
-        # Compute the indices for scattering
-        idx = start_indices.unsqueeze(1) + block_positions.unsqueeze(0)  # Shape: (intermediate_dim, window_size)
-        idx = idx.unsqueeze(0).expand(batch_size, -1, -1)  # Shape: (batch_size, intermediate_dim, window_size)
-
-
-        # Flatten idx and block_contributions for scatter_add
-        idx = idx.reshape(batch_size, -1)  # Shape: (batch_size, intermediate_dim * window_size)
-        block_contributions = block_contributions.reshape(batch_size, -1)  # Shape: (batch_size, intermediate_dim * window_size)
-
-        # Initialize the final output tensor
-        final_output = torch.zeros(batch_size, total_output_length, device=device)
-
-        # Use scatter_add to assemble the final output
-        final_output = final_output.scatter_add(1, idx, block_contributions)
-
-        # Adjust the final output to match output_features
-
-        if final_output.size(1) > self.output_features:
-            final_output = final_output[:, :self.output_features] + self.biases # Truncate
-        elif final_output.size(1) < self.output_features:
-            padding = torch.zeros((batch_size, self.output_features - final_output.size(1)), device=device)
-            final_output = torch.cat([final_output, padding], dim=1)  + self.biases # Pad with zeros
-
-        return final_output
     
 class Receptive_Encoder(nn.Module):
     def __init__(self, input_features, latent_dim, intermediate_dim, window_size, overlap,
@@ -210,7 +139,7 @@ class Receptive_Encoder(nn.Module):
 
 
 class Receptive_VAE(nn.Module):
-    def __init__(self, input_features, latent_dim, intermediate_dim, window_size,hidden_layers, overlap,n_classes):
+    def __init__(self, input_features, latent_dim, intermediate_dim, window_size,hidden_layers, overlap,n_classes,dropout):
         super(Receptive_VAE, self).__init__()
         
         self.encoder = Receptive_Encoder(
@@ -218,7 +147,7 @@ class Receptive_VAE(nn.Module):
             latent_dim=latent_dim,
             intermediate_dim=intermediate_dim,
             window_size=window_size,hidden_layers=hidden_layers,
-            overlap=overlap
+            overlap=overlap,dropout=dropout
         )
         
         self.decoder = Receptive_Decoder(
@@ -226,7 +155,7 @@ class Receptive_VAE(nn.Module):
             output_features=input_features,
             intermediate_dim=intermediate_dim,
             window_size=window_size,hidden_layers=hidden_layers,
-            overlap=overlap,n_classes=n_classes
+            overlap=overlap,n_classes=n_classes,dropout=dropout
         )
 
     def reparameterize(self, mu, logvar):
