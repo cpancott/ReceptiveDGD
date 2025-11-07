@@ -20,16 +20,25 @@ import os
 def main():
 
     args=parse_args()
-    model,data_path,batch_size,mixture=args.model,args.data_dir,args.batch_size,args.mixture
-    z_dim,window_size,overlap,device=args.z_dim,args.window_size,args.overlap,args.device
-    hidden_layers, epochs, weights_1= args.hidden_layers, args.epochs,args.class_weights
-    num_workers=args.num_workers
-    dropout=args.dropout
+    model,data_path,batch_size,mixture = args.model,args.data_dir,args.batch_size,args.mixture
+    z_dim,window_size,overlap,device = args.z_dim,args.window_size,args.overlap,args.device
+    hidden_layers, epochs, dropout = args.hidden_layers, args.epochs,args.dropout
+    weights_1,multi_class = args.class_weights,args.multi_class
+    num_workers = args.num_workers
+
+    if multi_class in [True,'True','true']:
+        multi_class=True
+    else:
+        multi_class=False
 
     # Path
 
     base_path = './'
-    dir_save = create_save_dir(base_path, f'{args.dir_save}/{model}')
+    #extract dataset name from data_path and modify dir_save accordingly
+
+    dataset_name = os.path.splitext(os.path.basename(data_path))[0]
+    model_name = model
+    dir_save = create_save_dir(base_path, f'{args.dir_save}/{model}/{dataset_name}/')
     save_params(args, dir_save)
 
     # Data loading
@@ -59,8 +68,8 @@ def main():
 
 
         # Model Training
-        model, gmm, epoch , rep , val_rep, train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1)
-
+        model, gmm, epoch , rep , val_rep,train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, 
+                                                                                                                                        rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1,multi_class=multi_class)
         # Save representation
         print('Saving representation...')
         pd.DataFrame(rep.z.detach().cpu().numpy()).to_csv(f'{dir_save}/rep_train.csv', index=False)
@@ -77,7 +86,7 @@ def main():
             latent_dim=z_dim,
             intermediate_dim=intermediate_dim,
             window_size=window_size, hidden_layers=hidden_layers,
-            overlap=overlap
+            overlap=overlap,n_classes=3 if multi_class else 1,
         ).to(device)
         
         #vae=nn.DataParallel(vae).to(device)
@@ -85,7 +94,7 @@ def main():
         print('Start VAE Training')
         print('')
 
-        model, x_rec, x_rec_val, mu,mu_val, logvar,logvar_val, epoch, train_history_rec,val_history_rec = train_vae(vae, train_loader, val_loader, n_epochs=epochs, device=device ,weights_1=weights_1,directory=dir_save)
+        model, x_rec, x_rec_val, mu,mu_val, logvar,logvar_val, epoch, train_history_rec,val_history_rec = train_vae(vae, train_loader, val_loader, n_epochs=epochs, device=device ,weights_1=weights_1,directory=dir_save,multi_class=multi_class)
         
         print('Saving representation...')
         pd.DataFrame(mu).to_csv(f'{dir_save}/rep_train.csv', index=False)

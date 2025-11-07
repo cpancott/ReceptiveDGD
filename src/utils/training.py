@@ -1,19 +1,22 @@
 import torch
 import os
 import pickle
-from utils.models import WeightedBCELoss,KL_Loss
+from utils.models import WeightedBCELoss,Weighted_CrossEntropyLoss, KL_Loss
 from tqdm import tqdm  # Importa tqdm
 import numpy as np
 
 
-def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=1e-3, learning_rate_rep=1e-2, n_epochs=100, directory='./',device='cuda:0',weights_1=10):
+def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=1e-3, learning_rate_rep=1e-2, n_epochs=100, directory='./',device='cuda:0',weights_1=10,multi_class=False):
         
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     rep_optim = torch.optim.Adam(rep.parameters(), lr=learning_rate_rep)
     rep_val_optim = torch.optim.Adam(val_rep.parameters(), lr=learning_rate_rep)
     gmm_optim = torch.optim.Adam(gmm.parameters(), lr=0.005)
-    
-    loss_func = WeightedBCELoss(weights_0=1, weights_1=weights_1)  
+
+    if multi_class:
+        loss_func = Weighted_CrossEntropyLoss(weights=None)
+    else:
+        loss_func = WeightedBCELoss(weights_0=1, weights_1=weights_1)
 
     train_history_rec, val_history_rec = [], []
     train_history_gmm, val_history_gmm = [], []
@@ -27,9 +30,9 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
     for epoch in range(n_epochs):
         rep_optim.zero_grad()
 
-        train_bce = 0
+        train_recon = 0
         train_gmm = 0
-        val_bce = 0
+        val_recon = 0
         val_gmm = 0
 
         print(f'Epoch {epoch+1}/{n_epochs}')
@@ -38,6 +41,8 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
         for i, (x, index) in enumerate(train_progress_bar):
             optim.zero_grad()
             gmm_optim.zero_grad()
+            if multi_class:
+                x = x.long()
             x = x.to(device)
             index = index.to(device)
             
@@ -53,20 +58,20 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             optim.step()
             gmm_optim.step()
 
-            train_bce += recon_loss
+            train_recon += recon_loss
             train_gmm += distrib_loss
 
-            train_progress_bar.set_postfix({'Reconstruction Loss': train_bce.item() / (i+1), 'GMM Loss': train_gmm.item() / (i+1)})
+            train_progress_bar.set_postfix({'Reconstruction Loss': train_recon.item() / (i+1), 'GMM Loss': train_gmm.item() / (i+1)})
 
         rep_optim.step()
 
         d = len(train_loader.dataset)
 
-        train_history_rec.append(train_bce.item() / d)
+        train_history_rec.append(train_recon.item() / d)
         train_history_gmm.append(train_gmm.item() / d)
 
         torch.cuda.empty_cache()
-        print(f'Epoch {epoch+1} Train - Reconstruction: {train_bce.item()/d:.4f}, GMM: {train_gmm.item()/d:.4f}')
+        print(f'Epoch {epoch+1} Train - Reconstruction: {train_recon.item()/d:.4f}, GMM: {train_gmm.item()/d:.4f}')
 
         model.eval()
 
@@ -75,6 +80,8 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
         val_progress_bar = tqdm(val_loader, desc=f'Validation Epoch {epoch+1}', leave=False)
         
         for i, (x,index_rep) in enumerate(val_progress_bar):
+            if multi_class:
+                x = x.long()
             x = x.to(device)
             index_rep = index_rep.to(device)
             
@@ -86,15 +93,15 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             val_loss = recon_loss + distrib_loss
             val_loss.backward()
 
-            val_bce += recon_loss
+            val_recon += recon_loss
             val_gmm += distrib_loss
 
-            val_progress_bar.set_postfix({'Reconstruction Loss': val_bce.item() / (i+1), 'GMM Loss': val_gmm.item() / (i+1)})
+            val_progress_bar.set_postfix({'Reconstruction Loss': val_recon.item() / (i+1), 'GMM Loss': val_gmm.item() / (i+1)})
 
         d = len(val_loader.dataset)
 
         val_history_gmm.append(val_gmm.item() / d)
-        val_history_rec.append(val_bce.item() / d)
+        val_history_rec.append(val_recon.item() / d)
 
         # early stopping
 
@@ -121,7 +128,7 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             print("Early stopping triggered. Training stopped.")
             break       
 
-        print(f'Epoch {epoch+1} Validation - Reconstruction: {val_bce.item()/d:.4f}, GMM: {val_gmm.item()/d:.4f}')
+        print(f'Epoch {epoch+1} Validation - Reconstruction: {val_recon.item()/d:.4f}, GMM: {val_gmm.item()/d:.4f}')
 
         rep_val_optim.step()
 
@@ -154,10 +161,13 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
 
 
 
-def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100, directory='./', device='cuda:0', weights_1=10):
+def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100, directory='./', device='cuda:0', weights_1=10,multi_class=False):
 
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
-    loss_func = WeightedBCELoss(weights_0=1, weights_1=weights_1)  
+    if multi_class:
+        loss_func = Weighted_CrossEntropyLoss(weights=None)
+    else: loss_func = WeightedBCELoss(weights_0=1, weights_1=weights_1)
+
 
     train_history_rec, val_history_rec = [], []
     train_history_kl, val_history_kl = [], []
@@ -173,9 +183,9 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
         if stop_training:
             break
 
-        train_bce = 0
+        train_recon = 0
         train_kl = 0
-        val_bce = 0
+        val_recon = 0
         val_kl = 0
 
         all_mu, all_logvar = [], []
@@ -189,6 +199,8 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             all_indices_train.append(index.cpu())  
 
             optim.zero_grad()
+            if multi_class:
+                x = x.long()
             x = x.to(device)
             
             y, mu, logvar = model(x)
@@ -206,21 +218,21 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             #torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optim.step()
 
-            train_bce += recon_loss
+            train_recon += recon_loss
             train_kl += distrib_loss
 
             all_mu.append(mu.detach().cpu())
             all_logvar.append(logvar.detach().cpu())
 
-            train_progress_bar.set_postfix({'Reconstruction Loss': train_bce.item() / (i+1), 'KL Loss': train_kl.item() / (i+1)})
+            train_progress_bar.set_postfix({'Reconstruction Loss': train_recon.item() / (i+1), 'KL Loss': train_kl.item() / (i+1)})
 
         d = len(train_loader.dataset)
 
-        train_history_rec.append(train_bce.item() / d)
+        train_history_rec.append(train_recon.item() / d)
         train_history_kl.append(train_kl.item() / d)
 
         torch.cuda.empty_cache()
-        print(f'Epoch {epoch+1} Train - Reconstruction: {train_bce.item()/d:.4f} , KL Loss: {train_kl.item()/d:.4f}')
+        print(f'Epoch {epoch+1} Train - Reconstruction: {train_recon.item()/d:.4f} , KL Loss: {train_kl.item()/d:.4f}')
 
 
         model.eval()
@@ -230,7 +242,9 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             val_progress_bar = tqdm(val_loader, desc=f'Validation Epoch {epoch+1}', leave=False)
 
             for i, (x_val, index_rep) in enumerate(val_progress_bar):
-                all_indices_val.append(index_rep.cpu())  
+                all_indices_val.append(index_rep.cpu())
+                if multi_class:
+                    x_val = x_val.long()
                 x_val = x_val.to(device)
                 
                 y_val, mu_val, logvar_val = model(x_val)
@@ -239,18 +253,18 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
                 distrib_loss = KL_Loss(y_val, x_val, mu_val, logvar_val,beta=1) 
                 val_loss = recon_loss + distrib_loss
 
-                val_bce += recon_loss
+                val_recon += recon_loss
                 val_kl += distrib_loss
 
                 all_mu_val.append(mu_val.detach().cpu())
                 all_logvar_val.append(logvar_val.detach().cpu())
 
-                val_progress_bar.set_postfix({'Reconstruction Loss': val_bce.item() / (i+1), 'KL Loss': val_kl.item() / (i+1)})
+                val_progress_bar.set_postfix({'Reconstruction Loss': val_recon.item() / (i+1), 'KL Loss': val_kl.item() / (i+1)})
 
         d = len(val_loader.dataset)
 
         val_history_kl.append(val_kl.item() / d)
-        val_history_rec.append(val_bce.item() / d)
+        val_history_rec.append(val_recon.item() / d)
 
         # early stopping
 
@@ -271,7 +285,7 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             print("Early stopping triggered. Training stopped.")
             break       
 
-        print(f'Epoch {epoch+1} Validation - Reconstruction: {val_bce.item()/d:.4f}, KL Loss: {val_kl.item()/d:.4f}')
+        print(f'Epoch {epoch+1} Validation - Reconstruction: {val_recon.item()/d:.4f}, KL Loss: {val_kl.item()/d:.4f}')
 
         if epoch % 50 == 0:
             checkpoint_path = os.path.join(directory, f'checkpoint_epoch_{epoch}')

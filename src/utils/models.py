@@ -7,10 +7,67 @@ import torch.optim as optim
 import sys
 from dgd.latent import RepresentationLayer, GaussianMixture
 
-
 class Receptive_Decoder(nn.Module):
+    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap,
+                 hidden_layers, dropout=0.2, n_classes=3):
+        super().__init__()
+        self.output_features = output_features
+        self.input_features = input_features
+        self.intermediate_dim = intermediate_dim
+        self.window_size = window_size
+        self.overlap = overlap
+        self.dropout = dropout
+        self.hidden_layers = hidden_layers
+        self.n_classes = n_classes
+
+        layers = []
+        in_dim = input_features
+        for i in range(int(hidden_layers)):
+            out_dim = in_dim * 2
+            layers += [nn.Linear(in_dim, out_dim), nn.GELU(), nn.Dropout(self.dropout)]
+            in_dim = out_dim
+        layers += [nn.Linear(in_dim, self.intermediate_dim), nn.GELU()]
+        self.intermediate_layers = nn.Sequential(*layers)
+
+        self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
+        self.biases = nn.Parameter(torch.zeros(1, output_features, n_classes))
+
+        self.classifier = nn.Linear(output_features, output_features * n_classes)
+
+    def forward(self, x):
+        x = self.intermediate_layers(x)
+        x = x.unsqueeze(2)
+        weights = self.weights.unsqueeze(0)
+        block_contributions = x * weights
+
+        main_length = self.window_size - self.overlap
+        total_output_length = main_length * self.intermediate_dim + self.overlap
+        batch_size = x.size(0)
+        device = x.device
+
+        start_indices = torch.arange(self.intermediate_dim, device=device) * main_length
+        block_positions = torch.arange(self.window_size, device=device)
+        idx = (start_indices.unsqueeze(1) + block_positions.unsqueeze(0)).unsqueeze(0).expand(batch_size, -1, -1)
+        idx = idx.reshape(batch_size, -1)
+        block_contributions = block_contributions.reshape(batch_size, -1)
+
+        final_output = torch.zeros(batch_size, total_output_length, device=device)
+        final_output = final_output.scatter_add(1, idx, block_contributions)
+
+        if final_output.size(1) > self.output_features:
+            final_output = final_output[:, :self.output_features]
+        elif final_output.size(1) < self.output_features:
+            pad = torch.zeros((batch_size, self.output_features - final_output.size(1)), device=device)
+            final_output = torch.cat([final_output, pad], dim=1)
+
+        logits = self.classifier(final_output)
+        logits = logits.view(batch_size, self.output_features, self.n_classes)
+        logits = logits + self.biases
+        return logits
+
+class Receptive_Decoder_(nn.Module):
     def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout=0.2):
-        super(Receptive_Decoder, self).__init__()
+        super(Receptive_Decoder_, self).__init__()
         self.output_features = output_features
         self.input_features = input_features
         self.intermediate_dim = intermediate_dim
@@ -153,7 +210,7 @@ class Receptive_Encoder(nn.Module):
 
 
 class Receptive_VAE(nn.Module):
-    def __init__(self, input_features, latent_dim, intermediate_dim, window_size,hidden_layers, overlap):
+    def __init__(self, input_features, latent_dim, intermediate_dim, window_size,hidden_layers, overlap,n_classes):
         super(Receptive_VAE, self).__init__()
         
         self.encoder = Receptive_Encoder(
@@ -169,7 +226,7 @@ class Receptive_VAE(nn.Module):
             output_features=input_features,
             intermediate_dim=intermediate_dim,
             window_size=window_size,hidden_layers=hidden_layers,
-            overlap=overlap
+            overlap=overlap,n_classes=n_classes
         )
 
     def reparameterize(self, mu, logvar):
@@ -201,8 +258,28 @@ class WeightedBCELoss(nn.Module):
         weighted_loss = weights * bce_loss
         return weighted_loss.sum()
     
+class Weighted_CrossEntropyLoss(nn.Module):
+    def __init__(self, weights=None, reduction='sum'):
+        super(Weighted_CrossEntropyLoss, self).__init__()
+        self.weights = weights
+        self.reduction = reduction
+
+    def forward(self, y_pred, y_true):
+        """
+        y_pred: logits grezzi (non passare softmax o log_softmax!)
+        y_true: indici delle classi corrette (tensor di interi)
+        """
+        y_pred = y_pred.permute(0, 2, 1)
+        ce_loss = F.cross_entropy(
+            y_pred,
+            y_true,
+            weight=self.weights,
+            reduction=self.reduction
+        )
+        return ce_loss
     
-def KL_Loss(reconstruction,x,mu,logvar,beta=1):
+    
+def KL_Loss(reconstruction,x,mu,logvar,beta=0.0):
     """
     Compute KL_Loss for VAE 
     """

@@ -52,6 +52,26 @@ def generate_binary_high_dimensional_data(n_samples, n_features, n_spheres, std_
 
     return X, labels
 
+def generate_multi_class_high_dimensional_data(n_samples=500, n_features=50000, n_clusters=5):
+    values = [0, 1, 2]
+    y = np.random.randint(0, n_clusters, size=n_samples)
+
+    centroids = np.random.choice(values, size=(n_clusters, n_features))
+
+    X = np.zeros((n_samples, n_features), dtype=int)
+    for i in range(n_samples):
+        cluster = y[i]
+        noise = np.random.choice([-2, -1 , 0, 1,  2], size=n_features, p=[0.2,0.2,0.2,0.2,0.2])
+        X[i] = np.clip(centroids[cluster] + noise, 0, 2)
+    
+    X_df=pd.DataFrame(X)
+    X_df['label']=y
+    os.makedirs('../data',exist_ok=True)
+    print('salva')
+    X_df.to_csv('../data/demo_data_multiclass.csv',index=False)
+    
+    return X, y
+
 
 class Create_Dataset(Dataset):
     def __init__(self, features):
@@ -84,12 +104,12 @@ def load_and_split_data(data_path, n_samples=500, n_features=50000, n_spheres=10
         y = None
     
     if y is not None:
-        X_train, X_val, y_train, y_val = train_test_split(X, y, stratify=y, test_size=0.2, random_state=12)
+        X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, test_size=0.2, random_state=12)
     else:
-        X_train, X_val = train_test_split(X, test_size=0.2, random_state=12)
-        y_train = y_val = None
+        X_train, X_test = train_test_split(X, test_size=0.2, random_state=12)
+        y_train = y_test = None
 
-    return X_train, X_val, y_train, y_val, X.shape[1]
+    return X_train, X_test, y_train, y_test, X.shape[1]
 
 
 def create_dataloaders(X_train, X_val, batch_size,num_workers):
