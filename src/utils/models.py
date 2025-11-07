@@ -9,7 +9,7 @@ from dgd.latent import RepresentationLayer, GaussianMixture
 
 
 class Receptive_Decoder(nn.Module):
-    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, dropout=0.2):
+    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, n_hidden_layers, dropout=0.2):
         super(Receptive_Decoder, self).__init__()
         self.output_features = output_features
         self.input_features = input_features
@@ -17,20 +17,26 @@ class Receptive_Decoder(nn.Module):
         self.window_size = window_size
         self.overlap = overlap
         self.dropout = dropout
+        self.n_hidden_layers = n_hidden_layers
 
-        # Define the intermediate layers
-        self.intermediate_layers = nn.Sequential(
-            nn.Linear(input_features, input_features * 2),
-            nn.GELU(),
-            nn.Dropout(self.dropout),
-            nn.Linear(input_features * 2, input_features * 4),
-            nn.GELU(),
-            nn.Dropout(self.dropout),
-            nn.Linear(input_features * 4, self.intermediate_dim),
-            nn.GELU(),
-        )
+        layers = []
+        in_dim = input_features
 
-        # Initialize weights and biases
+        for i in range(int(n_hidden_layers)):
+            out_dim = in_dim * 2  
+            layers.extend([
+                nn.Linear(in_dim, out_dim),
+                nn.GELU(),
+                nn.Dropout(self.dropout)
+            ])
+            in_dim = out_dim  
+
+        layers.extend([
+            nn.Linear(in_dim, self.intermediate_dim),
+            nn.GELU()
+        ])
+
+        self.intermediate_layers = nn.Sequential(*layers)
         self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
         self.biases = nn.Parameter(torch.zeros(1,self.output_features))
 
