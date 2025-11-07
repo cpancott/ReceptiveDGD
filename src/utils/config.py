@@ -7,19 +7,19 @@ def parse_args():
 
     parser.add_argument('--model', type=str, default='dgd', required=False)
     parser.add_argument('--data_dir', type=str, help='Data directory', default='./data/demo_data.csv')
-    parser.add_argument('--batch_size', type=int, help='Batch size', default=80)
+    parser.add_argument('--batch_size', type=int, help='Batch size', default=8)
     parser.add_argument('--window_size', type=int, help='Window size', default=800)
     parser.add_argument('--overlap', type=int, help='Overlap', default=200)
     parser.add_argument('--z_dim', type=int, default=128)
     parser.add_argument('--device', type=str, default='cpu')
-    parser.add_argument('--mixture', type=int, default=100)
+    parser.add_argument('--mixture', type=int, default=10)
     parser.add_argument('--dir_save', type=str, default='./Experiments/')
     parser.add_argument('--epochs', type=int, default=10)
     parser.add_argument('--class_weights', type=int, default=100)
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
     parser.add_argument('--hidden_layers', type=int, default=2)
-    parser.add_argument('--multi_class', action='store_true', help='Use multi-class classification for each output feature')
+    parser.add_argument('--multi_class', type=bool, default=False, help='Use multi-class classification for each output feature')
     
     return parser.parse_args()
 
