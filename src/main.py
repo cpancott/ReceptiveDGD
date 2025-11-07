@@ -76,7 +76,7 @@ def main():
             input_features=output_features,
             latent_dim=z_dim,
             intermediate_dim=intermediate_dim,
-            window_size=window_size,
+            window_size=window_size, hidden_layers=hidden_layers,
             overlap=overlap
         ).to(device)
         
