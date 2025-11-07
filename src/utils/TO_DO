@@ -1,0 +1,4 @@
+
+# Let the user to change the loss depending on the task
+# Create a file where the user can understand better how changing window size and overlap affect his network
+# Test the code with different data types

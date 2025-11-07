@@ -9,7 +9,7 @@ from dgd.latent import RepresentationLayer, GaussianMixture
 
 
 class Receptive_Decoder(nn.Module):
-    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, dropout=0.2):
+    def __init__(self, input_features, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout=0.2):
         super(Receptive_Decoder, self).__init__()
         self.output_features = output_features
         self.input_features = input_features
@@ -17,20 +17,26 @@ class Receptive_Decoder(nn.Module):
         self.window_size = window_size
         self.overlap = overlap
         self.dropout = dropout
+        self.hidden_layers = hidden_layers
 
-        # Define the intermediate layers
-        self.intermediate_layers = nn.Sequential(
-            nn.Linear(input_features, input_features * 2),
-            nn.GELU(),
-            nn.Dropout(self.dropout),
-            nn.Linear(input_features * 2, input_features * 4),
-            nn.GELU(),
-            nn.Dropout(self.dropout),
-            nn.Linear(input_features * 4, self.intermediate_dim),
-            nn.GELU(),
-        )
+        layers = []
+        in_dim = input_features
 
-        # Initialize weights and biases
+        for i in range(int(hidden_layers)):
+            out_dim = in_dim * 2  
+            layers.extend([
+                nn.Linear(in_dim, out_dim),
+                nn.GELU(),
+                nn.Dropout(self.dropout)
+            ])
+            in_dim = out_dim  
+
+        layers.extend([
+            nn.Linear(in_dim, self.intermediate_dim),
+            nn.GELU()
+        ])
+
+        self.intermediate_layers = nn.Sequential(*layers)
         self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
         self.biases = nn.Parameter(torch.zeros(1,self.output_features))
 
@@ -82,30 +88,43 @@ class Receptive_Decoder(nn.Module):
         return final_output
     
 class Receptive_Encoder(nn.Module):
-    def __init__(self, input_features, latent_dim, intermediate_dim, window_size, overlap,dropout=0.2):
+    def __init__(self, input_features, latent_dim, intermediate_dim, window_size, overlap,
+                 hidden_layers, dropout=0.2):
         super(Receptive_Encoder, self).__init__()
         self.input_features = input_features
         self.latent_dim = latent_dim
         self.intermediate_dim = intermediate_dim
         self.window_size = window_size
         self.overlap = overlap
-        self.dropout=dropout
+        self.dropout = dropout
         
         self.main_length = window_size - overlap
         self.weights = nn.Parameter(torch.randn(self.intermediate_dim, self.window_size))
         self.biases = nn.Parameter(torch.zeros(self.intermediate_dim))
 
-        self.intermediate_layers = nn.Sequential(
-            nn.Linear(intermediate_dim, latent_dim*4),
-            nn.GELU(),
-            nn.Dropout(self.dropout),
-            nn.Linear(latent_dim*4, latent_dim*2),
-            nn.GELU(),
-            nn.Dropout(self.dropout)
-        )
+        start_factor = 2 ** hidden_layers
 
-        self.fc_mu = nn.Linear(latent_dim * 2, latent_dim)
-        self.fc_logvar = nn.Linear(latent_dim * 2, latent_dim)
+        dims = [intermediate_dim]
+        current_dim = latent_dim * start_factor
+
+        dims.append(current_dim)
+
+        for _ in range(hidden_layers):
+            current_dim = max(latent_dim, current_dim // 2)
+            dims.append(current_dim)
+
+        dims[-1] = latent_dim
+
+        layers = []
+        for in_dim, out_dim in zip(dims[:-1], dims[1:]):
+            layers.append(nn.Linear(in_dim, out_dim))
+            layers.append(nn.GELU())
+            layers.append(nn.Dropout(self.dropout))
+
+        self.intermediate_layers = nn.Sequential(*layers)
+
+        self.fc_mu = nn.Linear(latent_dim, latent_dim)
+        self.fc_logvar = nn.Linear(latent_dim, latent_dim)
 
     def forward(self, x):
         batch_size = x.size(0)
@@ -133,16 +152,15 @@ class Receptive_Encoder(nn.Module):
         return mu, logvar
 
 
-
 class Receptive_VAE(nn.Module):
-    def __init__(self, input_features, latent_dim, intermediate_dim, window_size, overlap):
+    def __init__(self, input_features, latent_dim, intermediate_dim, window_size,hidden_layers, overlap):
         super(Receptive_VAE, self).__init__()
         
         self.encoder = Receptive_Encoder(
             input_features=input_features,
             latent_dim=latent_dim,
             intermediate_dim=intermediate_dim,
-            window_size=window_size,
+            window_size=window_size,hidden_layers=hidden_layers,
             overlap=overlap
         )
         
@@ -150,7 +168,7 @@ class Receptive_VAE(nn.Module):
             input_features=latent_dim,
             output_features=input_features,
             intermediate_dim=intermediate_dim,
-            window_size=window_size,
+            window_size=window_size,hidden_layers=hidden_layers,
             overlap=overlap
         )
 

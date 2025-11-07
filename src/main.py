@@ -22,7 +22,7 @@ def main():
     args=parse_args()
     model,data_path,batch_size,mixture=args.model,args.data_dir,args.batch_size,args.mixture
     z_dim,window_size,overlap,device=args.z_dim,args.window_size,args.overlap,args.device
-    epochs,weights_1=args.epochs,args.class_weights,
+    hidden_layers, epochs, weights_1= args.hidden_layers, args.epochs,args.class_weights
     num_workers=args.num_workers
     dropout=args.dropout
 
@@ -48,7 +48,7 @@ def main():
     if model=='dgd':
     
 
-        dgd = Receptive_Decoder(z_dim, output_features, intermediate_dim, window_size, overlap,dropout).to(device)
+        dgd = Receptive_Decoder(z_dim, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout).to(device)
         gmm = GaussianMixture(dim=z_dim,n_mix_comp=mixture).to(device)
         rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_train),value_init="zero").to(device)
         val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_val),value_init="zero").to(device)
@@ -76,7 +76,7 @@ def main():
             input_features=output_features,
             latent_dim=z_dim,
             intermediate_dim=intermediate_dim,
-            window_size=window_size,
+            window_size=window_size, hidden_layers=hidden_layers,
             overlap=overlap
         ).to(device)
         
