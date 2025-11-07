@@ -14,7 +14,7 @@ def parse_args():
     parser.add_argument('--device', type=str, default='cpu')
     parser.add_argument('--mixture', type=int, default=100)
     parser.add_argument('--dir_save', type=str, default='./Experiments/')
-    parser.add_argument('--epochs', type=int, default=5)
+    parser.add_argument('--epochs', type=int, default=10)
     parser.add_argument('--class_weights', type=int, default=100)
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
