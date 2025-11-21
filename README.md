@@ -35,10 +35,7 @@ conda activate DGD_dim_reduction
 pip install -r requirements.txt
 ```
 
-### 2. Running Examples
-Follow the instructions inside `src/README.md` to run the models on the example dataset.
-
-### 2.1 Data & Loss Options
+## 2 Data & Loss Options
 The training pipeline now supports three input data types via `--data_type`:
 
 - `binary`: (default) original behaviour with `WeightedBCELoss` on logits.
@@ -52,7 +49,7 @@ Additional new arguments:
 - `--data_type`: selects input feature interpretation (binary, categorical, continuous).
 - `--loss`: manual override of the automatically selected reconstruction loss.
 
-### 2.2 Example Commands
+### 2.1 Example Commands
 
 Binary (default):
 ```bash
@@ -68,11 +65,6 @@ Continuous:
 ```bash
 python -m src.main --model dgd --data_dir ./data/continuous_demo.csv --data_type continuous --loss mse
 ```
-
-### 2.3 Demo Data Helpers
-New helper functions (see `utils/create_dataset.py`):
-- `generate_demo_binary_and_loaders(...)`
-- `generate_demo_multi_class_and_loaders(...)`
 
 
 ### 3. Reproducing Results
