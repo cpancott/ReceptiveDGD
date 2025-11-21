@@ -94,5 +94,45 @@ def PCA_latent(rep_train, rep_val, y_train=None, y_val=None, dir_to_save='./', m
     plt.savefig(f'{dir_to_save}/PCA_latent.png', bbox_inches='tight')
     plt.close()
 
+def plot_losses(file,dir_to_save,model):
+    # plot two subplots train-val rec and train-val gmm 
+    # losses are stored in a pickle file
+    import pickle
+
+    with open(file, 'rb') as f:
+        history = pickle.load(f)
+
+    if model=='dgd':
+        train_losses_rec = history['train_history_rec']
+        val_losses_rec = history['val_history_rec']
+        train_losses_reg = history['train_history_gmm']
+        val_losses_reg = history['val_history_gmm']
+
+    else:
+        train_losses_rec = history['train_history_rec']
+        val_losses_rec = history['val_history_rec']
+        train_losses_reg = history['train_history_kl']
+        val_losses_reg = history['val_history_kl']
+
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6), constrained_layout=True)
+    axes[0].plot(train_losses_rec, label='Train Reconstruction Loss')
+    axes[0].plot(val_losses_rec, label='Validation Reconstruction Loss')
+    axes[0].set_title('Reconstruction Loss over Epochs')
+    axes[0].set_xlabel('Epochs')
+    axes[0].set_ylabel('Loss')
+    axes[0].legend()
+    axes[0].grid()
+
+    axes[1].plot(train_losses_reg, label='Train Regularization Loss')
+    axes[1].plot(val_losses_reg, label='Validation Regularization Loss')
+    axes[1].set_title('Regularization Loss over Epochs')
+    axes[1].set_xlabel('Epochs')
+    axes[1].set_ylabel('Loss')
+    axes[1].legend()
+    axes[1].grid()
+
+    plt.savefig(f'{dir_to_save}/losses.png', bbox_inches='tight')
+    plt.close()
 
 
+        
