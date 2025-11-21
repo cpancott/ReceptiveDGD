@@ -42,13 +42,6 @@ The training pipeline now supports three input data types via `--data_type`:
 - `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits. Provide `--n_classes`.
 - `continuous`: real-valued features; uses `MSE` reconstruction loss.
 
-Optional overrides with `--loss` (`weighted_bce|cross_entropy|mse`) allow forcing a loss independent of `--data_type`.
-
-Additional new arguments:
-- `--n_classes`: number of classes for categorical inputs (required when `--data_type=categorical`). Ignored otherwise.
-- `--data_type`: selects input feature interpretation (binary, categorical, continuous).
-- `--loss`: manual override of the automatically selected reconstruction loss.
-
 ### 2.1 Example Commands
 
 Binary (default):
