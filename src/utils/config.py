@@ -20,6 +20,9 @@ def parse_args():
     parser.add_argument('--dropout', type=float, default=0.2)
     parser.add_argument('--hidden_layers', type=int, default=2)
     parser.add_argument('--beta_vae', type=float, default=1.0)
+    parser.add_argument('--data_type', type=str, choices=['binary','categorical','continuous'], default='binary', help='Input feature type for reconstruction.')
+    parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous).')
+    parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse. Empty selects by data_type.')
         
     return parser.parse_args()
 

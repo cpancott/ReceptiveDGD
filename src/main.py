@@ -7,8 +7,9 @@ from sklearn.model_selection import train_test_split
 import matplotlib.pyplot as plt
 import seaborn as sns
 import argparse
-from utils.models import Receptive_Decoder,WeightedBCELoss,Receptive_VAE
-from utils.training import train_dgd,train_vae
+from core.models import ReceptiveDecoder, ReceptiveVAE
+from core.training.dgd import train_dgd
+from core.training.vae import train_vae
 from utils.create_dataset import generate_binary_high_dimensional_data,load_and_split_data,create_dataloaders
 from utils.utils import compute_decoder_params,PCA_latent, plot_losses
 from utils.config import parse_args, create_save_dir, save_params
@@ -20,11 +21,14 @@ import os
 def main():
 
     args=parse_args()
-    model,data_path,batch_size,mixture = args.model,args.data_dir,args.batch_size,args.mixture
-    z_dim,window_size,overlap,device = args.z_dim,args.window_size,args.overlap,args.device
-    hidden_layers, epochs, dropout = args.hidden_layers, args.epochs,args.dropout
-    weights_1= args.class_weights
+    model, data_path, batch_size, mixture = args.model, args.data_dir, args.batch_size, args.mixture
+    z_dim, window_size, overlap, device = args.z_dim, args.window_size, args.overlap, args.device
+    hidden_layers, epochs, dropout = args.hidden_layers, args.epochs, args.dropout
+    weights_1 = args.class_weights
     num_workers = args.num_workers
+    data_type = args.data_type
+    loss_override = args.loss
+    declared_n_classes = args.n_classes
 
     # Path
 
@@ -46,26 +50,19 @@ def main():
     output_features=output_features
     n_blocks,_=compute_decoder_params(output_features,window_size,overlap)
 
-    print('output features ',output_features)
-    print('window size ',window_size)
-    print('overlap ',overlap)
-    print('number of blocks before output ',n_blocks)
-    print('padding',_)
-    print(X_train.values.dtype)
+    # Determine n_classes based on data_type and user input (preserve old behaviour when not categorical)
 
-    def infer_n_classes_from_df(df):
-        unique_vals = np.unique(df.values)
-        if len(unique_vals) <= 2:
-            return 1
-        else:
-            return len(unique_vals)    
+    if data_type == 'categorical':
+        if declared_n_classes <= 0:
+            raise ValueError("For categorical data you must specify --n_classes > 0")
+        n_classes = declared_n_classes
+    else:
+        n_classes = 1  # binary & continuous use single-channel reconstruction
 
-    n_classes = infer_n_classes_from_df(X_train)
-    print(n_classes)
 
     if model=='dgd':
 
-        dgd = Receptive_Decoder(z_dim, output_features, n_blocks, window_size, overlap, hidden_layers, dropout,n_classes).to(device)
+        dgd = ReceptiveDecoder(z_dim, output_features, n_blocks, window_size, overlap, hidden_layers, dropout, n_classes).to(device)
         gmm = GaussianMixture(dim=z_dim,n_mix_comp=mixture).to(device)
         rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_train),value_init="zero").to(device)
         val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_val),value_init="zero").to(device)
@@ -76,8 +73,21 @@ def main():
 
 
         # Model Training
-        model, gmm, epoch,rep,val_rep,train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, 
-                                                                                                                                         rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1,n_classes=n_classes)
+        model, gmm, epoch, rep, val_rep, train_history_rec, train_history_gmm, val_history_rec, val_history_gmm = train_dgd(
+            directory=dir_save,
+            model=dgd,
+            train_loader=train_loader,
+            val_loader=val_loader,
+            n_epochs=epochs,
+            rep=rep,
+            val_rep=val_rep,
+            device=device,
+            gmm=gmm,
+            weights_1=weights_1,
+            n_classes=n_classes,
+            data_type=data_type,
+            loss_override=loss_override
+        )
         # Save representation
         print('Saving representation...')
         pd.DataFrame(rep.z.detach().cpu().numpy()).to_csv(f'{dir_save}/rep_train.csv', index=False)
@@ -90,7 +100,7 @@ def main():
 
     
     else:
-        vae = Receptive_VAE(
+        vae = ReceptiveVAE(
             input_features=output_features,
             latent_dim=z_dim,
             n_blocks=n_blocks,
@@ -103,7 +113,18 @@ def main():
         print('Start VAE Training')
         print('')
 
-        model, x_rec, x_rec_val, mu,mu_val, logvar,logvar_val, epoch, train_history_rec,val_history_rec = train_vae(vae, train_loader, val_loader, n_epochs=epochs, device=device ,weights_1=weights_1,directory=dir_save,n_classes=n_classes)
+        model, x_rec, x_rec_val, mu, mu_val, logvar, logvar_val, epoch, train_history_rec, val_history_rec = train_vae(
+            vae,
+            train_loader,
+            val_loader,
+            n_epochs=epochs,
+            device=device,
+            weights_1=weights_1,
+            directory=dir_save,
+            n_classes=n_classes,
+            data_type=data_type,
+            loss_override=loss_override
+        )
         
         print('Saving representation...')
         pd.DataFrame(mu).to_csv(f'{dir_save}/rep_train.csv', index=False)
