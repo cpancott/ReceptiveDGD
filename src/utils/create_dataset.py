@@ -84,7 +84,7 @@ class Create_Dataset(Dataset):
         return self.features[idx],idx
 
 
-def load_and_split_data(data_path, n_samples=500, n_features=50000, n_spheres=10, std_dev=0.2, radius_coeff=0.5, threshold=0.5):
+def load_and_split_data(data_path, n_samples=500, n_features=50000):
     
     file_ext = os.path.splitext(data_path)[-1]
     

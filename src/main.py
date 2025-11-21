@@ -10,7 +10,7 @@ import argparse
 from utils.models import Receptive_Decoder,WeightedBCELoss,Receptive_VAE
 from utils.training import train_dgd,train_vae
 from utils.create_dataset import generate_binary_high_dimensional_data,load_and_split_data,create_dataloaders
-from utils.utils import compute_decoder_params,PCA_latent
+from utils.utils import compute_decoder_params,PCA_latent, plot_losses
 from utils.config import parse_args, create_save_dir, save_params
 import sys
 from dgd.latent import RepresentationLayer, GaussianMixture
@@ -42,10 +42,17 @@ def main():
 
     X_train, X_val, y_train, y_val, output_features = load_and_split_data(data_path=data_path)
     train_loader, val_loader = create_dataloaders(X_train.values, X_val.values, args.batch_size,args.num_workers)
-
-    output_features=output_features
-    intermediate_dim,_=compute_decoder_params(output_features,window_size,overlap)
     
+    output_features=output_features
+    n_blocks,_=compute_decoder_params(output_features,window_size,overlap)
+
+    print('output features ',output_features)
+    print('window size ',window_size)
+    print('overlap ',overlap)
+    print('number of blocks before output ',n_blocks)
+    print('padding',_)
+    print(X_train.values.dtype)
+
     def infer_n_classes_from_df(df):
         unique_vals = np.unique(df.values)
         if len(unique_vals) <= 2:
@@ -54,10 +61,11 @@ def main():
             return len(unique_vals)    
 
     n_classes = infer_n_classes_from_df(X_train)
+    print(n_classes)
 
     if model=='dgd':
 
-        dgd = Receptive_Decoder(z_dim, output_features, intermediate_dim, window_size, overlap, hidden_layers, dropout,n_classes).to(device)
+        dgd = Receptive_Decoder(z_dim, output_features, n_blocks, window_size, overlap, hidden_layers, dropout,n_classes).to(device)
         gmm = GaussianMixture(dim=z_dim,n_mix_comp=mixture).to(device)
         rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_train),value_init="zero").to(device)
         val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len(X_val),value_init="zero").to(device)
@@ -68,7 +76,7 @@ def main():
 
 
         # Model Training
-        model, gmm, epoch , rep , val_rep,train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, 
+        model, gmm, epoch,rep,val_rep,train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=train_dgd(directory=dir_save,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, 
                                                                                                                                          rep=rep,val_rep=val_rep,device=device, gmm=gmm,weights_1=weights_1,n_classes=n_classes)
         # Save representation
         print('Saving representation...')
@@ -78,13 +86,14 @@ def main():
 
         # Plot pca of the latent space
         PCA_latent(rep,val_rep,y_train,y_val,dir_to_save=dir_save)
+        plot_losses(f'{dir_save}/complete_loss_history.pkl',dir_to_save=dir_save,model='dgd')
 
     
     else:
         vae = Receptive_VAE(
             input_features=output_features,
             latent_dim=z_dim,
-            intermediate_dim=intermediate_dim,
+            n_blocks=n_blocks,
             window_size=window_size, hidden_layers=hidden_layers,
             overlap=overlap,n_classes=n_classes,dropout=dropout
         ).to(device)
@@ -101,7 +110,7 @@ def main():
         pd.DataFrame(mu_val).to_csv(f'{dir_save}/rep_val.csv', index=False)
 
         PCA_latent(mu,mu_val,y_train,y_val,dir_to_save=dir_save,model='vae')
-
+        plot_losses(f'{dir_save}/complete_loss_history.pkl',dir_to_save=dir_save,model='vae')
 
 
 if __name__ == '__main__':

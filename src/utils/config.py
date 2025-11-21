@@ -7,9 +7,9 @@ def parse_args():
 
     parser.add_argument('--model', type=str, default='dgd', required=False)
     parser.add_argument('--data_dir', type=str, help='Data directory', default='./data/demo_data.csv')
-    parser.add_argument('--batch_size', type=int, help='Batch size', default=8)
-    parser.add_argument('--window_size', type=int, help='Window size', default=800)
-    parser.add_argument('--overlap', type=int, help='Overlap', default=200)
+    parser.add_argument('--batch_size', type=int, help='Batch size', default=32)
+    parser.add_argument('--window_size', type=int, help='Window size', default=300)
+    parser.add_argument('--overlap', type=int, help='Overlap', default=100)
     parser.add_argument('--z_dim', type=int, default=128)
     parser.add_argument('--device', type=str, default='cpu')
     parser.add_argument('--mixture', type=int, default=10)
@@ -19,7 +19,8 @@ def parse_args():
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
     parser.add_argument('--hidden_layers', type=int, default=2)
-    
+    parser.add_argument('--beta_vae', type=float, default=1.0)
+        
     return parser.parse_args()
 
 def create_save_dir(base_path, dir_save):
