@@ -5,10 +5,9 @@ from tqdm import tqdm
 from utils.loss_factory import get_recon_loss, KL_Loss
 import numpy as np
 
-# Modularized copy of train_vae (backward compatible signature)
 
 def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100, directory='./', device='cuda:0',
-              weights_1=10, n_classes=1, data_type='binary', loss_override=''):
+              weights_1=10, n_classes=1, data_type='binary', loss_override='', beta=0):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, weights_1=weights_1, override=loss_override)
 
@@ -43,7 +42,7 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             x = x.to(device)
             y, mu, logvar = model(x)
             recon_loss = loss_func(y, x) / x.shape[1]
-            distrib_loss = KL_Loss(y, x, mu, logvar, beta=1)
+            distrib_loss = KL_Loss(y, x, mu, logvar, beta=beta)
             loss = recon_loss + distrib_loss
             if torch.isnan(loss):
                 print(f'NaN detected at epoch {epoch}, batch {i}. Stopping training.')
@@ -75,7 +74,7 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
                 x_val = x_val.to(device)
                 y_val, mu_val, logvar_val = model(x_val)
                 recon_loss = loss_func(y_val, x_val) / x_val.shape[1]
-                distrib_loss = KL_Loss(y_val, x_val, mu_val, logvar_val, beta=1)
+                distrib_loss = KL_Loss(y_val, x_val, mu_val, logvar_val, beta=beta)
                 val_loss = recon_loss + distrib_loss
                 val_recon += recon_loss
                 val_kl += distrib_loss

@@ -4,7 +4,7 @@ from .encoder import ReceptiveEncoder
 from .decoder import ReceptiveDecoder
 
 class ReceptiveVAE(nn.Module):
-    def __init__(self, input_features, latent_dim, n_blocks, window_size, hidden_layers, overlap, n_classes, dropout):
+    def __init__(self, input_features, latent_dim, n_blocks, window_size, hidden_layers, overlap, n_classes, dropout,activation=None):
         super().__init__()
         self.encoder = ReceptiveEncoder(
             input_features=input_features,
@@ -14,7 +14,7 @@ class ReceptiveVAE(nn.Module):
             hidden_layers=hidden_layers,
             overlap=overlap,
             dropout=dropout,
-            n_classes=n_classes,
+            n_classes=n_classes,activation=activation
         )
         self.decoder = ReceptiveDecoder(
             input_features=latent_dim,
@@ -25,6 +25,7 @@ class ReceptiveVAE(nn.Module):
             overlap=overlap,
             n_classes=n_classes,
             dropout=dropout,
+            activation=activation
         )
 
     def reparameterize(self, mu, logvar):

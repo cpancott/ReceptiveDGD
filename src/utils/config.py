@@ -12,18 +12,19 @@ def parse_args():
     parser.add_argument('--overlap', type=int, help='Overlap', default=100)
     parser.add_argument('--z_dim', type=int, default=128)
     parser.add_argument('--device', type=str, default='cpu')
-    parser.add_argument('--mixture', type=int, default=10)
+    parser.add_argument('--mixture', type=int, default=5, help='Number of mixture components in the DGD model.')
     parser.add_argument('--dir_save', type=str, default='./Experiments/')
     parser.add_argument('--epochs', type=int, default=10)
-    parser.add_argument('--class_weights', type=int, default=100)
+    parser.add_argument('--class_weights', type=int, default=100,help='Weight for positive class in binary cross-entropy loss.')
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
-    parser.add_argument('--hidden_layers', type=int, default=2)
-    parser.add_argument('--beta_vae', type=float, default=1.0)
+    parser.add_argument('--hidden_layers', type=int, default=1)
+    parser.add_argument('--beta', type=float, default=1.0,help='Beta parameter for KL divergence in VAE and GMM regularization in GMM.')
     parser.add_argument('--data_type', type=str, choices=['binary','categorical','continuous'], default='binary', help='Input feature type for reconstruction.')
     parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous).')
     parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse. Empty selects by data_type.')
-        
+    parser.add_argument('--activation', type=str, default=None, help='Activation function to use in the model. Default is GELU if not specified.')
+    
     return parser.parse_args()
 
 def create_save_dir(base_path, dir_save):

@@ -7,7 +7,7 @@ from utils.loss_factory import get_recon_loss, KL_Loss
 # Modularized copy of train_dgd (backward compatible signature)
 
 def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=1e-3, learning_rate_rep=1e-2,
-              n_epochs=100, directory='./', device='cuda:0', weights_1=10, n_classes=1, data_type='binary',
+              n_epochs=100, directory='./', device='cuda:0', weights_1=10, n_classes=1, beta=1.0, data_type='binary',
               loss_override=''):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     rep_optim = torch.optim.Adam(rep.parameters(), lr=learning_rate_rep)
@@ -47,13 +47,13 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             y = model(z)
             recon_loss = loss_func(y, x) / x.shape[1]
             distrib_loss = gmm(z).sum() / z.shape[1]
-            loss = recon_loss + distrib_loss
+            loss = recon_loss + beta * distrib_loss
             loss.backward()
             optim.step()
             gmm_optim.step()
 
             train_recon += recon_loss
-            train_gmm += distrib_loss
+            train_gmm += beta * distrib_loss
             train_progress_bar.set_postfix({'Reconstruction Loss': train_recon.item() / (i+1), 'GMM Loss': train_gmm.item() / (i+1)})
 
         rep_optim.step()
@@ -78,10 +78,10 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             y = model(z)
             recon_loss = loss_func(y, x) / x.shape[1]
             distrib_loss = gmm(z).sum() / z.shape[1]
-            val_loss = recon_loss + distrib_loss
+            val_loss = recon_loss + beta * distrib_loss
             val_loss.backward()
             val_recon += recon_loss
-            val_gmm += distrib_loss
+            val_gmm += beta * distrib_loss
             val_progress_bar.set_postfix({'Reconstruction Loss': val_recon.item() / (i+1), 'GMM Loss': val_gmm.item() / (i+1)})
 
         d = len(val_loader.dataset)

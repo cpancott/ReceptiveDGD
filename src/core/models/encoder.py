@@ -13,7 +13,7 @@ class ReceptiveEncoder(nn.Module):
         hidden_layers,
         dropout=0.2,
         n_classes=1,
-        embed_dim=32,
+        embed_dim=32,activation=None
     ):
         super().__init__()
 
@@ -25,6 +25,9 @@ class ReceptiveEncoder(nn.Module):
         self.dropout = dropout
         self.n_classes = n_classes
         self.embed_dim = embed_dim
+        self.activation = activation
+        if self.activation is None:
+            self.activation = nn.GELU()
 
         self.main_length = window_size - overlap
 
@@ -49,7 +52,7 @@ class ReceptiveEncoder(nn.Module):
         layers = []
         for in_dim, out_dim in zip(dims[:-1], dims[1:]):
             layers.append(nn.Linear(in_dim, out_dim))
-            layers.append(nn.GELU())
+            layers.append(self.activation)
             layers.append(nn.Dropout(self.dropout))
         self.intermediate_layers = nn.Sequential(*layers)
 
@@ -78,9 +81,11 @@ class ReceptiveEncoder(nn.Module):
             processed[:, i] = torch.sum(window * self.weights[i], dim=1)
 
         processed = processed + self.biases
-        processed = F.gelu(processed)
+        processed = self.activation(processed)
+        #processed = F.gelu(processed)
         hidden = self.intermediate_layers(processed)
 
         mu = self.fc_mu(hidden)
         logvar = self.fc_logvar(hidden)
         return mu, logvar
+

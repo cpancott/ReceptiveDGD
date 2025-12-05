@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 class ReceptiveDecoder(nn.Module):
     def __init__(self, input_features, output_features, n_blocks, window_size, overlap,
-                 hidden_layers, dropout, n_classes):
+                 hidden_layers, dropout, n_classes,activation=None):
         super().__init__()
         self.output_features = output_features
         self.input_features = input_features
@@ -14,14 +14,18 @@ class ReceptiveDecoder(nn.Module):
         self.dropout = dropout
         self.hidden_layers = hidden_layers
         self.n_classes = n_classes
+        self.activation = activation
+
+        if self.activation is None:
+            self.activation = nn.GELU()
 
         layers = []
         in_dim = input_features
         for _ in range(int(hidden_layers)):
             out_dim = in_dim * 2
-            layers += [nn.Linear(in_dim, out_dim), nn.GELU(), nn.Dropout(self.dropout)]
+            layers += [nn.Linear(in_dim, out_dim), self.activation, nn.Dropout(self.dropout)]
             in_dim = out_dim
-        layers += [nn.Linear(in_dim, self.n_blocks), nn.GELU()]
+        layers += [nn.Linear(in_dim, self.n_blocks), self.activation]
         self.intermediate_layers = nn.Sequential(*layers)
 
         self.weights = nn.Parameter(torch.randn(self.n_blocks, self.window_size))

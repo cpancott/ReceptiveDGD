@@ -84,32 +84,53 @@ class Create_Dataset(Dataset):
         return self.features[idx],idx
 
 
-def load_and_split_data(data_path, n_samples=500, n_features=50000):
-    
+import os
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+
+def load_and_split_data(data_path, n_samples=None, n_features=None):
+
     file_ext = os.path.splitext(data_path)[-1]
-    
+
     if file_ext == '.csv':
         X = pd.read_csv(data_path)
-    elif file_ext == '.npy':
-        X = np.load(data_path)
-        X = pd.DataFrame(X)  
+
+        if 'label' in X.columns:
+            y = X['label']
+            X = X.drop('label', axis=1)
+        else:
+            y = None
+
+    elif file_ext == '.npz':
+        npz = np.load(data_path, allow_pickle=True)
+
+        X = pd.DataFrame(npz['X'], columns=npz['columns'])
+
+        y = npz['y'] if 'y' in npz.files else None
+
     else:
-        raise ValueError(f"Unsupported file extension: {file_ext}. Supported: .csv, .npy")
-    
-    # Check label
-    if 'label' in X.columns:
-        y = X['label']
-        X = X.drop('label', axis=1)
-    else:
-        y = None
-    
+        raise ValueError(f"Unsupported file extension: {file_ext}. Supported: .csv, .npz")
+
+    if n_samples is not None:
+        X = X.iloc[:n_samples]
+        if y is not None:
+            y = y[:n_samples]
+
+    if n_features is not None:
+        X = X.iloc[:, :n_features]
+
     if y is not None:
-        X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y, test_size=0.2, random_state=12)
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, stratify=y, test_size=0.2, random_state=12)
     else:
-        X_train, X_test = train_test_split(X, test_size=0.2, random_state=12)
+        X_train, X_test = train_test_split(
+            X, test_size=0.2, random_state=12)
         y_train = y_test = None
 
-    return X_train, X_test, y_train, y_test, X.shape[1]
+    return X_train, X_test, y_train, y_test, X_train.shape[1]
+
 
 
 def create_dataloaders(X_train, X_val, batch_size,num_workers):
