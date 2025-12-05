@@ -10,7 +10,6 @@ import argparse
 from core.models import ReceptiveDecoder, ReceptiveVAE
 from core.training.dgd import train_dgd
 from core.training.vae import train_vae
-from core.training.ae import train_ae
 from utils.create_dataset import generate_binary_high_dimensional_data,load_and_split_data,create_dataloaders
 from utils.utils import parse_activation,compute_decoder_params,PCA_latent, plot_losses, TSNE_latent
 from utils.config import parse_args, create_save_dir, save_params
@@ -146,42 +145,10 @@ def main():
         PCA_latent(mu,mu_val,y_train,y_val,dir_to_save=dir_save,model='vae')
         TSNE_latent(mu,mu_val,y_train,y_val,dir_to_save=dir_save,model='vae')
         plot_losses(f'{dir_save}/complete_loss_history.pkl',dir_to_save=dir_save,model='vae')
+    else:
+        print(f'Model {model} not recognized. Please choose either "dgd" or "vae".')
+        sys.exit(1)
     
-    elif model=='ae':
-        from core.models.ae import ReceptiveAutoEncoder
-
-        ae = ReceptiveAutoEncoder(
-            input_features=output_features,
-            latent_dim=z_dim,
-            n_blocks=n_blocks,
-            window_size=window_size, hidden_layers=hidden_layers,
-            overlap=overlap,n_classes=n_classes,dropout=dropout,activation=activation
-        ).to(device)
-        
-        print('Start AE Training')
-        print('')
-
-        model, x_rec, x_rec_val,z_train,z_val, epoch, train_history_rec, val_history_rec = train_ae(
-            ae,
-            train_loader,
-            val_loader,
-            n_epochs=epochs,
-            device=device,
-            weights_1=weights_1,
-            directory=dir_save,
-            n_classes=n_classes,
-            data_type=data_type,
-            loss_override=loss_override
-        )
-        
-        pd.DataFrame(z_train).to_csv(f'{dir_save}/rep_train.csv', index=False)
-        pd.DataFrame(z_val).to_csv(f'{dir_save}/rep_val.csv', index=False)
-
-        PCA_latent(z_train,z_val,y_train,y_val,dir_to_save=dir_save,model='ae')
-        TSNE_latent(z_train,z_val,y_train,y_val,dir_to_save=dir_save,model='ae')
-        plot_losses(f'{dir_save}/complete_loss_history.pkl',dir_to_save=dir_save,model='ae')
-
-
 if __name__ == '__main__':
     main()
     
