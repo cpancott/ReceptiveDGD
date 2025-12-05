@@ -25,6 +25,7 @@ from utils.utils import (
 )
 from utils.config import parse_args, create_save_dir, save_params
 from dgd.latent import RepresentationLayer, GaussianMixture
+
 def main():
 
     args=parse_args()
@@ -53,9 +54,24 @@ def main():
     # Data loading
 
     print('Loading data... ')
+    
+    if args.split_mode == "train_val_test":
+        X_train, X_val, X_test, y_train, y_val, y_test, output_features = load_and_split_data(
+            data_path=data_path,
+            split_mode="train_val_test"
+        )
+        train_loader, val_loader, test_loader = create_dataloaders(
+            X_train.values,
+            X_val.values,
+            X_test.values,
+            batch_size=args.batch_size,
+            num_workers=args.num_workers
+        )
+        print(X_train.shape, X_val.shape, X_test.shape)
 
-    X_train, X_val, y_train, y_val, output_features = load_and_split_data(data_path=data_path)
-    train_loader, val_loader = create_dataloaders(X_train.values, X_val.values, args.batch_size,args.num_workers)
+    else:
+        X_train, X_val, y_train, y_val, output_features = load_and_split_data(data_path=data_path, split_mode="train_val")
+        train_loader, val_loader = create_dataloaders(X_train.values, X_val.values, batch_size=args.batch_size, num_workers=args.num_workers)
     
     output_features=output_features
     n_blocks,_=compute_decoder_params(output_features,window_size,overlap)

@@ -88,10 +88,17 @@ import os
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader
 
 
-def load_and_split_data(data_path, n_samples=None, n_features=None):
-
+def load_and_split_data(
+    data_path, 
+    split_mode="train_val", 
+    val_size=0.2,
+    test_size=0.1,
+    n_samples=None,
+    n_features=None
+):
     file_ext = os.path.splitext(data_path)[-1]
 
     if file_ext == '.csv':
@@ -105,14 +112,13 @@ def load_and_split_data(data_path, n_samples=None, n_features=None):
 
     elif file_ext == '.npz':
         npz = np.load(data_path, allow_pickle=True)
-
-        X = pd.DataFrame(npz['X'], columns=npz['columns'])
-
+        X = pd.DataFrame(npz['X'])
         y = npz['y'] if 'y' in npz.files else None
 
     else:
-        raise ValueError(f"Unsupported file extension: {file_ext}. Supported: .csv, .npz")
+        raise ValueError(f"Unsupported file extension: {file_ext}")
 
+    # Optional trims
     if n_samples is not None:
         X = X.iloc[:n_samples]
         if y is not None:
@@ -122,25 +128,50 @@ def load_and_split_data(data_path, n_samples=None, n_features=None):
         X = X.iloc[:, :n_features]
 
     if y is not None:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, stratify=y, test_size=0.2, random_state=12)
+        strat = y
     else:
-        X_train, X_test = train_test_split(
-            X, test_size=0.2, random_state=12)
-        y_train = y_test = None
+        strat = None
 
-    return X_train, X_test, y_train, y_test, X_train.shape[1]
+    if split_mode == "train_val":
+        X_train, X_val, y_train, y_val = train_test_split(
+            X, y, test_size=val_size, stratify=strat, random_state=12
+        )
+        return X_train, X_val, y_train, y_val, X_train.shape[1]
+
+    elif split_mode == "train_val_test":
+        # First split: temp + test
+        X_temp, X_test, y_temp, y_test = train_test_split(
+            X, y, test_size=test_size, stratify=strat, random_state=12
+        )
+
+        # Second split: train + val (on the remaining portion)
+        if y is not None:
+            strat_temp = y_temp
+        else:
+            strat_temp = None
+
+        val_ratio = val_size / (1 - test_size)
+
+        X_train, X_val, y_train, y_val = train_test_split(
+            X_temp, y_temp, test_size=val_ratio, stratify=strat_temp, random_state=12
+        )
+
+        return X_train, X_val, X_test, y_train, y_val, y_test, X_train.shape[1]
+
+    else:
+        raise ValueError("split_mode must be 'train_val' or 'train_val_test'")
 
 
+def create_dataloaders(X_train, X_val, X_test=None, batch_size=32, num_workers=0):
+    train_loader = DataLoader(Create_Dataset(X_train), batch_size=batch_size, shuffle=True)
+    val_loader   = DataLoader(Create_Dataset(X_val), batch_size=batch_size, shuffle=False)
 
-def create_dataloaders(X_train, X_val, batch_size,num_workers):
-    train_dataset = Create_Dataset(X_train)
-    val_dataset = Create_Dataset(X_val)
-    
-    train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=True)
-    val_loader = torch.utils.data.DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True)
-    
+    if X_test is not None:
+        test_loader = DataLoader(Create_Dataset(X_test), batch_size=batch_size, shuffle=False)
+        return train_loader, val_loader, test_loader
+
     return train_loader, val_loader
+
 
 
 

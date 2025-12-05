@@ -10,6 +10,7 @@ def parse_args():
     parser.add_argument('--batch_size', type=int, help='Batch size', default=32)
     parser.add_argument('--window_size', type=int, help='Window size', default=800)
     parser.add_argument('--overlap', type=int, help='Overlap', default=200)
+    parser.add_argument('--split_mode', type=str, default="train_val", help='Data split mode: "train_val" or "train_val_test"')
     parser.add_argument('--z_dim', type=int, default=128)
     parser.add_argument('--device', type=str, default='cpu')
     parser.add_argument('--mixture', type=int, default=5, help='Number of mixture components in the DGD model.')
