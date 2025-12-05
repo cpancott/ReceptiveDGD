@@ -7,9 +7,9 @@ import numpy as np
 
 
 def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100, directory='./', device='cuda:0',
-              weights_1=10, n_classes=1, data_type='binary', loss_override='', beta=0):
+              class_weights=10, n_classes=1, data_type='binary', loss_override='', beta=0):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
-    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, weights_1=weights_1, override=loss_override)
+    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override)
 
     train_history_rec, val_history_rec = [], []
     train_history_kl, val_history_kl = [], []

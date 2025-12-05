@@ -46,19 +46,23 @@ The training pipeline now supports three input data types via `--data_type`:
 
 Binary (default):
 ```bash
-python -m src.main --model dgd --data_dir ./data/demo_data.csv --data_type binary
+python src/main.py --model dgd --data_dir ./data/demo_data.csv --data_type binary
 ```
 
 Categorical (3 classes):
 ```bash
-python -m src.main --model vae --data_dir ./data/demo_data_multiclass.csv --data_type categorical --n_classes 3
+python src/main.py --model vae --data_dir ./data/demo_data_multiclass.csv --data_type categorical --n_classes 3
 ```
 
 Continuous:
 ```bash
-python -m src.main --model dgd --data_dir ./data/continuous_demo.csv --data_type continuous --loss mse
+python src/main.py --model dgd --data_dir ./data/continuous_demo.csv --data_type continuous --loss mse
 ```
 
 
-### 3. Reproducing Results
-Navigate through the `Experiments` folder to reproduce the results from the paper.
+The model now also supports **NPZ** files as input.
+
+## Usage with NPZ files
+
+* The `.npz` file must contain the **`X`** key, which holds the dataset.
+* If labels are present, they should be stored under the **`y`** key (optional).

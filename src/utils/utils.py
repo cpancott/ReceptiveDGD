@@ -1,9 +1,13 @@
+import ast
 import math
-from sklearn.decomposition import PCA
-from sklearn.manifold import TSNE
+import warnings
+
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+from sklearn.decomposition import PCA
+from sklearn.manifold import TSNE
 
 def compute_decoder_params(output_features, window_size, overlap):
 
@@ -249,3 +253,101 @@ def parse_activation(activation_str):
         raise ValueError(f"Unsupported activation function: {activation_str}. Supported: {list(activations.keys())}")
 
     return activation
+
+
+def _features_to_numpy(features):
+    if hasattr(features, 'to_numpy'):
+        return features.to_numpy(copy=False)
+    return np.asarray(features)
+
+
+def compute_balanced_class_weights(data_type, features, n_classes):
+    values = _features_to_numpy(features)
+    if data_type == 'binary':
+        positives = np.count_nonzero(values)
+        total = values.size
+        negatives = total - positives
+        if positives == 0 or negatives == 0:
+            warnings.warn('balance requested for binary data but one class has zero frequency; using weight 1.0.')
+            return 1.0
+        return float(negatives / positives)
+
+    if data_type == 'categorical':
+        if n_classes <= 0:
+            raise ValueError('For categorical data you must specify --n_classes > 0 to balance classes.')
+        flattened = np.asarray(values).reshape(-1)
+        if flattened.size == 0:
+            warnings.warn('balance requested with empty training data; using uniform weights.')
+            return np.ones(n_classes, dtype=np.float32)
+        categorical = flattened.astype(int, copy=False)
+        if (categorical < 0).any() or (categorical >= n_classes).any():
+            raise ValueError('Categorical features contain values outside the expected [0, n_classes) range.')
+        counts = np.bincount(categorical, minlength=n_classes)
+        weights = np.zeros(n_classes, dtype=np.float32)
+        total = counts.sum()
+        for idx, count in enumerate(counts):
+            if count == 0:
+                warnings.warn(f'Class {idx} absent in training data; assigning weight 0.0.')
+                weights[idx] = 0.0
+            else:
+                weights[idx] = total / (n_classes * count)
+        return weights
+
+    warnings.warn('balance requested for continuous data; ignoring and using weight 1.0.')
+    return 1.0
+
+
+def parse_literal_class_weights(token):
+    try:
+        parsed = ast.literal_eval(token)
+    except (ValueError, SyntaxError):
+        return None
+    if parsed is None:
+        return None
+    if isinstance(parsed, (int, float)):
+        return float(parsed)
+    if isinstance(parsed, (list, tuple)):
+        try:
+            return [float(x) for x in parsed]
+        except (TypeError, ValueError):
+            return None
+    if isinstance(parsed, dict):
+        converted = {}
+        for key, value in parsed.items():
+            try:
+                converted[key] = float(value)
+            except (TypeError, ValueError):
+                return None
+        return converted
+    return None
+
+
+def _normalize_class_weights(value, data_type, n_classes):
+    if isinstance(value, (int, float)):
+        if data_type == 'categorical':
+            return [float(value)] * n_classes
+        return float(value)
+    if isinstance(value, tuple):
+        return [_normalize_class_weights(v, 'numeric', n_classes) for v in value]
+    return value
+
+
+def resolve_class_weights(raw_value, data_type, features, n_classes):
+    if raw_value is None:
+        return None
+    if isinstance(raw_value, str):
+        token = raw_value.strip()
+        if token.lower() == 'balance':
+            weights = compute_balanced_class_weights(data_type, features, n_classes)
+            print(f'Using balanced class weights: {weights}')
+            return weights
+        literal_value = parse_literal_class_weights(token)
+        if literal_value is not None:
+            return _normalize_class_weights(literal_value, data_type, n_classes)
+        try:
+            numeric_value = float(token)
+        except ValueError:
+            warnings.warn(f'Could not parse class_weights "{raw_value}"; defaulting to 1.0.')
+            numeric_value = 1.0
+        return _normalize_class_weights(numeric_value, data_type, n_classes)
+    return _normalize_class_weights(raw_value, data_type, n_classes)

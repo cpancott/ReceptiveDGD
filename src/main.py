@@ -1,3 +1,6 @@
+import os
+import sys
+
 import pandas as pd
 import numpy as np
 import warnings
@@ -7,24 +10,28 @@ from sklearn.model_selection import train_test_split
 import matplotlib.pyplot as plt
 import seaborn as sns
 import argparse
+import ast
 from core.models import ReceptiveDecoder, ReceptiveVAE
 from core.training.dgd import train_dgd
 from core.training.vae import train_vae
-from utils.create_dataset import generate_binary_high_dimensional_data,load_and_split_data,create_dataloaders
-from utils.utils import parse_activation,compute_decoder_params,PCA_latent, plot_losses, TSNE_latent
+from utils.create_dataset import load_and_split_data, create_dataloaders
+from utils.utils import (
+    parse_activation,
+    compute_decoder_params,
+    PCA_latent,
+    plot_losses,
+    TSNE_latent,
+    resolve_class_weights,
+)
 from utils.config import parse_args, create_save_dir, save_params
-import sys
 from dgd.latent import RepresentationLayer, GaussianMixture
-import os
-
-
 def main():
 
     args=parse_args()
     model, data_path, batch_size, mixture = args.model, args.data_dir, args.batch_size, args.mixture
     z_dim, window_size, overlap, device = args.z_dim, args.window_size, args.overlap, args.device
     hidden_layers, epochs, dropout = args.hidden_layers, args.epochs, args.dropout
-    weights_1 = args.class_weights
+    raw_class_weights = args.class_weights
     num_workers = args.num_workers
     data_type = args.data_type
     loss_override = args.loss
@@ -59,13 +66,25 @@ def main():
     # Determine n_classes based on data_type and user input (preserve old behaviour when not categorical)
 
     if data_type == 'categorical':
-        if declared_n_classes <= 0:
-            raise ValueError("For categorical data you must specify --n_classes > 0")
-        n_classes = declared_n_classes
+        if declared_n_classes <= 1:
+            unique_values = np.unique(X_train.values)
+            inferred_n_classes = int(unique_values.size)
+            if inferred_n_classes <= 1:
+                raise ValueError('Unable to infer more than one class for categorical data. Provide a dataset with multiple categories or set --n_classes > 1.')
+            print(f'Inferred number of classes: {inferred_n_classes}')
+            n_classes = inferred_n_classes
+        else:
+            n_classes = declared_n_classes
     else:
+        if declared_n_classes > 1:
+            raise ValueError('Binary or continuous data cannot use n_classes > 1. Use --data_type categorical for multiclass.')
         n_classes = 1  # binary & continuous use single-channel reconstruction
 
-       
+    if data_type == 'categorical' and n_classes <= 1:
+        raise ValueError('Categorical data requires n_classes > 1.')
+
+    class_weights = resolve_class_weights(raw_class_weights, data_type, X_train, n_classes)
+
     
     if model=='dgd':
 
@@ -90,7 +109,7 @@ def main():
             val_rep=val_rep,
             device=device,
             gmm=gmm,
-            weights_1=weights_1,
+            class_weights=class_weights,
             n_classes=n_classes,beta=args.beta,
             data_type=data_type,
             loss_override=loss_override
@@ -129,7 +148,7 @@ def main():
             val_loader,
             n_epochs=epochs,
             device=device,
-            weights_1=weights_1,
+            class_weights=class_weights,
             directory=dir_save,
             n_classes=n_classes,
             data_type=data_type,

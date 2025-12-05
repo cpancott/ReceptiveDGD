@@ -7,14 +7,14 @@ from utils.loss_factory import get_recon_loss, KL_Loss
 # Modularized copy of train_dgd (backward compatible signature)
 
 def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=1e-3, learning_rate_rep=1e-2,
-              n_epochs=100, directory='./', device='cuda:0', weights_1=10, n_classes=1, beta=1.0, data_type='binary',
+              n_epochs=100, directory='./', device='cuda:0', class_weights=10, n_classes=1, beta=1.0, data_type='binary',
               loss_override=''):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     rep_optim = torch.optim.Adam(rep.parameters(), lr=learning_rate_rep)
     rep_val_optim = torch.optim.Adam(val_rep.parameters(), lr=learning_rate_rep)
     gmm_optim = torch.optim.Adam(gmm.parameters(), lr=0.005)
 
-    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, weights_1=weights_1, override=loss_override)
+    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override)
 
     train_history_rec, val_history_rec = [], []
     train_history_gmm, val_history_gmm = [], []
