@@ -67,7 +67,6 @@ def generate_multi_class_high_dimensional_data(n_samples=500, n_features=50000, 
     X_df=pd.DataFrame(X)
     X_df['label']=y
     os.makedirs('../data',exist_ok=True)
-    print('salva')
     X_df.to_csv('../data/demo_data_multiclass.csv',index=False)
     
     return X, y
