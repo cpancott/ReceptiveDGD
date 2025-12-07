@@ -39,7 +39,7 @@ pip install -r requirements.txt
 The training pipeline now supports three input data types via `--data_type`:
 
 - `binary`: (default) original behaviour with `WeightedBCELoss` on logits.
-- `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits. Provide `--n_classes`.
+- `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits.
 - `continuous`: real-valued features; uses `MSE` reconstruction loss.
 
 ### 2.1 Example Commands
@@ -51,7 +51,7 @@ python src/main.py --model dgd --data_dir ./data/demo_data.csv --data_type binar
 
 Categorical (3 classes):
 ```bash
-python src/main.py --model vae --data_dir ./data/demo_data_multiclass.csv --data_type categorical --n_classes 3
+python src/main.py --model vae --data_dir ./data/demo_data_multiclass.csv --data_type categorical
 ```
 
 Continuous:
