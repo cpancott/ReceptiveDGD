@@ -14,7 +14,7 @@ def parse_args():
     parser.add_argument('--z_dim', type=int, default=128)
     parser.add_argument('--device', type=str, default='cpu')
     parser.add_argument('--mixture', type=int, default=5, help='Number of mixture components in the DGD model.')
-    parser.add_argument('--dir_save', type=str, default='./Experiments/')
+    parser.add_argument('--dir_save', type=str, default='Experiments/')
     parser.add_argument('--epochs', type=int, default=10)
     parser.add_argument('--class_weights', type=str, default='1', help='Positive class weight (binary) or "balance" to auto-compute class weights in both binary and categorical data.')
     parser.add_argument('--num_workers', type=int, default=0)
@@ -25,7 +25,8 @@ def parse_args():
     parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous).')
     parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse. Empty selects by data_type.')
     parser.add_argument('--activation', type=str, default=None, help='Activation function to use in the model. Default is GELU if not specified.')
-    
+    parser.add_argument('--test', action='store_true', default=False, help='Flag to indicate testing mode.')
+
     return parser.parse_args()
 
 def create_save_dir(base_path, dir_save):

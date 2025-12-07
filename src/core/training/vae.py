@@ -116,7 +116,7 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
         pickle.dump(loss_history, f)
 
     best_checkpoint_path = os.path.join(directory, 'checkpoint_best_model', 'model_state.pth')
-    model.load_state_dict(torch.load(best_checkpoint_path))
+    model.load_state_dict(torch.load(best_checkpoint_path,weights_only=True))
     model.eval()
 
     all_mu, all_logvar = [], []

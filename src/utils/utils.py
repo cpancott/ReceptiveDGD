@@ -24,210 +24,214 @@ def compute_decoder_params(output_features, window_size, overlap):
     return num_neurons, padding_needed
 
 
-def PCA_latent(rep_train, rep_val, y_train=None, y_val=None, dir_to_save='./', model='dgd'):
+def PCA_latent(rep_train, rep_val, y_train=None, y_val=None,
+               dir_to_save='./', model='dgd', mode='train'):
 
-
-    if model=='dgd':
-        pca = PCA(n_components=2)  # Reduce to 2 components (for 2D plotting)
-        train_lat = pca.fit_transform(rep_train.z.detach().cpu().numpy())
-        val_lat = pca.transform(rep_val.z.detach().cpu().numpy())  # Use transform to apply the same PCA
+    if model == 'dgd':
+        pca = PCA(n_components=2)
+        if mode == 'train':
+            train_lat = pca.fit_transform(rep_train.z.detach().cpu().numpy())
+            val_lat = pca.transform(rep_val.z.detach().cpu().numpy())
+        else:
+            val_lat = pca.fit_transform(rep_val.z.detach().cpu().numpy())
     else:
-        pca = PCA(n_components=2)  # Reduce to 2 components (for 2D plotting)
-        train_lat = pca.fit_transform(rep_train)
-        val_lat = pca.transform(rep_val)  # Use transform to apply the same PCA
+        pca = PCA(n_components=2)
+        if mode == 'train':
+            train_lat = pca.fit_transform(rep_train)
+            val_lat = pca.transform(rep_val)
+        else:
+            val_lat = pca.fit_transform(rep_val)
 
-    df_train = pd.DataFrame({
-        "Dim 1": train_lat[:, 0],
-        "Dim 2": train_lat[:, 1]
-    })
+    if mode == "train":
+        df_train = pd.DataFrame({"Dim 1": train_lat[:, 0], "Dim 2": train_lat[:, 1]})
+        df_train["label"] = list(y_train) if y_train is not None else "no_label"
 
-    df_val = pd.DataFrame({
-        "Dim 1": val_lat[:, 0],
-        "Dim 2": val_lat[:, 1]
-    })
+    df_val = pd.DataFrame({"Dim 1": val_lat[:, 0], "Dim 2": val_lat[:, 1]})
+    df_val["label"] = list(y_val) if y_val is not None else "no_label"
 
-    # Add label columns if available
-    if y_train is not None:
-        df_train['label'] = list(y_train)
+    if mode == "train":
+        all_labels = pd.concat([df_train['label'], df_val['label']]).unique()
     else:
-        df_train['label'] = 'no_label'
+        all_labels = df_val['label'].unique()
 
-    if y_val is not None:
-        df_val['label'] = list(y_val)
+    palette = sns.color_palette("hls", len(all_labels))
+    label_palette = dict(zip(all_labels, palette))
+
+    if mode == "train":
+        fig, axes = plt.subplots(1, 2, figsize=(16, 8), constrained_layout=True)
+
+        sns.scatterplot(data=df_train, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=axes[0], s=50,
+                        edgecolor="gray", linewidth=0.4)
+
+        sns.scatterplot(data=df_val, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=axes[1], s=50,
+                        edgecolor="gray", linewidth=0.4)
+
+        axes[0].set_title("Train")
+        axes[1].set_title("Validation")
+        for ax in axes:
+            ax.grid()
+            ax.get_legend().remove()
+
     else:
-        df_val['label'] = 'no_label'
+        fig, ax = plt.subplots(1, 1, figsize=(8, 8), constrained_layout=True)
 
-    # Determine labels
-    all_labels = pd.concat([df_train['label'], df_val['label']]).unique()
-    sorted_labels = [label for label in all_labels]
-    palette = sns.color_palette("hls", len(sorted_labels))
-    label_palette = dict(zip(sorted_labels, palette))
+        sns.scatterplot(data=df_val, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=ax, s=50,
+                        edgecolor="gray", linewidth=0.4)
 
-    # Plotting
-    fig, axes = plt.subplots(1, 2, figsize=(16, 8), constrained_layout=True)
+        ax.set_title("Test / Validation")
+        ax.grid()
+        ax.get_legend().remove()
 
-    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_train,
-                    palette=label_palette, ax=axes[0], s=50,
-                    edgecolor='gray', linewidth=0.4)
+    # Add legend outside
+    legend_elements = [plt.Line2D([0], [0], marker='o', color='w', label=label,
+                                  markerfacecolor=label_palette[label],
+                                  markeredgecolor='gray', markersize=10)
+                       for label in all_labels]
 
-    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_val,
-                    palette=label_palette, ax=axes[1], s=50,
-                    edgecolor='gray', linewidth=0.4)
+    fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1))
 
-    # Remove duplicate legends if only 'no_label' exists
-    if not (y_train is None and y_val is None):
-        axes[0].get_legend().remove()
-        axes[1].get_legend().remove()
-
-        legend_elements = [plt.Line2D([0], [0], marker='o', color='w', label=label,
-                                      markerfacecolor=label_palette[label], markeredgecolor='gray',
-                                      markersize=10, markeredgewidth=0.5)
-                           for label in sorted_labels]
-        fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1), title='Label')
-    else:
-        # No labels: remove legends
-        axes[0].legend_.remove()
-        axes[1].legend_.remove()
-
-    # Grid and titles
-    axes[0].grid()
-    axes[1].grid()
-    axes[0].set_title('Train')
-    axes[1].set_title('Validation')
-
-    # Save
-    plt.savefig(f'{dir_to_save}/PCA_latent.png', bbox_inches='tight')
+    # ---------- Save ----------
+    suffix = "PCA_latent_test.png" if mode == "test" else "PCA_latent.png"
+    plt.savefig(f"{dir_to_save}/{suffix}", bbox_inches='tight')
     plt.close()
 
-def TSNE_latent(rep_train, rep_val, y_train=None, y_val=None, dir_to_save='./', model='dgd'):
-    
 
-    if model=='dgd':
-        perplexity = min(30, (len(rep_val.z.detach().cpu().numpy()) - 1) // 3)
-        tsne = TSNE(n_components=2, learning_rate='auto', init='pca', perplexity=perplexity)
-        train_lat = tsne.fit_transform(rep_train.z.detach().cpu().numpy())
-        val_lat = tsne.fit_transform(rep_val.z.detach().cpu().numpy())  # TSNE does not support transform()
+def TSNE_latent(rep_train, rep_val, y_train=None, y_val=None,
+                dir_to_save='./', model='dgd', mode='train'):
+
+    if model == 'dgd':
+        rep_val_np = rep_val.z.detach().cpu().numpy()
+        perplexity = min(30, (len(rep_val_np) - 1) // 3)
+
+        if mode == "train":
+            train_lat = TSNE(n_components=2, learning_rate='auto', init='pca',
+                             perplexity=perplexity).fit_transform(
+                                 rep_train.z.detach().cpu().numpy())
+        val_lat = TSNE(n_components=2, learning_rate='auto', init='pca',
+                       perplexity=perplexity).fit_transform(rep_val_np)
+
     else:
-        perplexity = min(30, (len(rep_val) - 1) // 3)
-        tsne = TSNE(n_components=2, learning_rate='auto', init='pca', perplexity=perplexity)
-        train_lat = tsne.fit_transform(rep_train)
-        val_lat = tsne.fit_transform(rep_val)  # TSNE does not support transform()
+        rep_val_np = rep_val
+        perplexity = min(30, (len(rep_val_np) - 1) // 3)
 
-    df_train = pd.DataFrame({
-        "Dim 1": train_lat[:, 0],
-        "Dim 2": train_lat[:, 1]
-    })
+        if mode == "train":
+            train_lat = TSNE(n_components=2, learning_rate='auto', init='pca',
+                             perplexity=perplexity).fit_transform(rep_train)
+        val_lat = TSNE(n_components=2, learning_rate='auto', init='pca',
+                       perplexity=perplexity).fit_transform(rep_val)
 
-    df_val = pd.DataFrame({
-        "Dim 1": val_lat[:, 0],
-        "Dim 2": val_lat[:, 1]
-    })
+    if mode == "train":
+        df_train = pd.DataFrame({"Dim 1": train_lat[:, 0], "Dim 2": train_lat[:, 1]})
+        df_train["label"] = list(y_train) if y_train is not None else "no_label"
 
-    # Add label columns if available
-    if y_train is not None:
-        df_train['label'] = list(y_train)
+    df_val = pd.DataFrame({"Dim 1": val_lat[:, 0], "Dim 2": val_lat[:, 1]})
+    df_val["label"] = list(y_val) if y_val is not None else "no_label"
+
+    if mode == "train":
+        all_labels = pd.concat([df_train['label'], df_val['label']]).unique()
     else:
-        df_train['label'] = 'no_label'
+        all_labels = df_val['label'].unique()
 
-    if y_val is not None:
-        df_val['label'] = list(y_val)
+    palette = sns.color_palette("hls", len(all_labels))
+    label_palette = dict(zip(all_labels, palette))
+
+    if mode == "train":
+        fig, axes = plt.subplots(1, 2, figsize=(16, 8), constrained_layout=True)
+
+        sns.scatterplot(data=df_train, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=axes[0], s=50,
+                        edgecolor="gray", linewidth=0.4)
+        sns.scatterplot(data=df_val, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=axes[1], s=50,
+                        edgecolor="gray", linewidth=0.4)
+
+        axes[0].set_title("Train")
+        axes[1].set_title("Validation")
+        for ax in axes:
+            ax.grid()
+            ax.get_legend().remove()
+
     else:
-        df_val['label'] = 'no_label'
+        fig, ax = plt.subplots(1, 1, figsize=(8, 8), constrained_layout=True)
 
-    # Determine labels
-    all_labels = pd.concat([df_train['label'], df_val['label']]).unique()
-    sorted_labels = [label for label in all_labels]
-    palette = sns.color_palette("hls", len(sorted_labels))
-    label_palette = dict(zip(sorted_labels, palette))
+        sns.scatterplot(data=df_val, x="Dim 1", y="Dim 2", hue="label",
+                        palette=label_palette, ax=ax, s=50,
+                        edgecolor="gray", linewidth=0.4)
 
-    # Plotting
-    fig, axes = plt.subplots(1, 2, figsize=(16, 8), constrained_layout=True)
+        ax.set_title("Test / Validation")
+        ax.grid()
+        ax.get_legend().remove()
 
-    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_train,
-                    palette=label_palette, ax=axes[0], s=50,
-                    edgecolor='gray', linewidth=0.4)
+    legend_elements = [
+        plt.Line2D([0], [0], marker='o', color='w', label=label,
+                   markerfacecolor=label_palette[label], markeredgecolor='gray',
+                   markersize=10)
+        for label in all_labels
+    ]
+    fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1))
 
-    sns.scatterplot(x="Dim 1", y="Dim 2", hue='label', data=df_val,
-                    palette=label_palette, ax=axes[1], s=50,
-                    edgecolor='gray', linewidth=0.4)
-
-    # Remove duplicate legends if only 'no_label' exists
-    if not (y_train is None and y_val is None):
-        axes[0].get_legend().remove()
-        axes[1].get_legend().remove()
-
-        legend_elements = [plt.Line2D([0], [0], marker='o', color='w', label=label,
-                                      markerfacecolor=label_palette[label], markeredgecolor='gray',
-                                      markersize=10, markeredgewidth=0.5)
-                           for label in sorted_labels]
-        fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1), title='Label')
-    else:
-        axes[0].legend_.remove()
-        axes[1].legend_.remove()
-
-    # Grid and titles
-    axes[0].grid()
-    axes[1].grid()
-    axes[0].set_title('Train')
-    axes[1].set_title('Validation')
-
-    # Save
-    plt.savefig(f'{dir_to_save}/TSNE_latent.png', bbox_inches='tight')
+    suffix = "TSNE_latent_test.png" if mode == "test" else "TSNE_latent.png"
+    plt.savefig(f"{dir_to_save}/{suffix}", bbox_inches='tight')
     plt.close()
 
-def plot_losses(file,dir_to_save,model):
+
+def plot_losses(file,dir_to_save,model,mode='train_val'):
     # plot two subplots train-val rec and train-val gmm 
     # losses are stored in a pickle file
     import pickle
 
     with open(file, 'rb') as f:
         history = pickle.load(f)
-    
-    if model in ['dgd','vae']:
+    if mode=='train_val':
+        if model in ['dgd','vae']:
 
-        if model=='dgd':
-            train_losses_rec = history['train_history_rec']
-            val_losses_rec = history['val_history_rec']
-            train_losses_reg = history['train_history_gmm']
-            val_losses_reg = history['val_history_gmm']
+            if model=='dgd':
+                train_losses_rec = history['train_history_rec']
+                val_losses_rec = history['val_history_rec']
+                train_losses_reg = history['train_history_gmm']
+                val_losses_reg = history['val_history_gmm']
 
-        elif model=='vae':
-            train_losses_rec = history['train_history_rec']
-            val_losses_rec = history['val_history_rec']
-            train_losses_reg = history['train_history_kl']
-            val_losses_reg = history['val_history_kl']
+            elif model=='vae':
+                train_losses_rec = history['train_history_rec']
+                val_losses_rec = history['val_history_rec']
+                train_losses_reg = history['train_history_kl']
+                val_losses_reg = history['val_history_kl']
 
-        fig, axes = plt.subplots(1, 2, figsize=(16, 6), constrained_layout=True)
-        axes[0].plot(train_losses_rec, label='Train Reconstruction Loss')
-        axes[0].plot(val_losses_rec, label='Validation Reconstruction Loss')
-        axes[0].set_title('Reconstruction Loss over Epochs')
-        axes[0].set_xlabel('Epochs')
-        axes[0].set_ylabel('Loss')
-        axes[0].legend()
-        axes[0].grid()
+            fig, axes = plt.subplots(1, 2, figsize=(16, 6), constrained_layout=True)
+            axes[0].plot(train_losses_rec, label='Train Reconstruction Loss')
+            axes[0].plot(val_losses_rec, label='Validation Reconstruction Loss')
+            axes[0].set_title('Reconstruction Loss over Epochs')
+            axes[0].set_xlabel('Epochs')
+            axes[0].set_ylabel('Loss')
+            axes[0].legend()
+            axes[0].grid()
 
-        axes[1].plot(train_losses_reg, label='Train Regularization Loss')
-        axes[1].plot(val_losses_reg, label='Validation Regularization Loss')
-        axes[1].set_title('Regularization Loss over Epochs')
-        axes[1].set_xlabel('Epochs')
-        axes[1].set_ylabel('Loss')
-        axes[1].legend()
-        axes[1].grid()
-    
+            axes[1].plot(train_losses_reg, label='Train Regularization Loss')
+            axes[1].plot(val_losses_reg, label='Validation Regularization Loss')
+            axes[1].set_title('Regularization Loss over Epochs')
+            axes[1].set_xlabel('Epochs')
+            axes[1].set_ylabel('Loss')
+            axes[1].legend()
+            axes[1].grid()
+        
     else:
-        train_losses_rec = history['train_history_rec']
-        val_losses_rec = history['val_history_rec']
+
+        test_losses_rec = history['train_history_rec']
+        test_losses_reg = history['train_history_gmm']
 
         plt.figure(figsize=(8, 6))
-        plt.plot(train_losses_rec, label='Train Reconstruction Loss')
-        plt.plot(val_losses_rec, label='Validation Reconstruction Loss')
+        plt.plot(test_losses_rec, label='Test Reconstruction Loss')
+        plt.plot(test_losses_reg, label='Test Regularization Loss')
         plt.title('Reconstruction Loss over Epochs')
         plt.xlabel('Epochs')
         plt.ylabel('Loss')
         plt.legend()
         plt.grid()
 
-    plt.savefig(f'{dir_to_save}/losses.png', bbox_inches='tight')
+    plt.savefig(f'{dir_to_save}/losses_{mode}.png', bbox_inches='tight')
     plt.close()
 
 
