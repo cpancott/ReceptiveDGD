@@ -71,6 +71,22 @@ def generate_multi_class_high_dimensional_data(n_samples=500, n_features=50000, 
     
     return X, y
 
+def generate_continuous_high_dimensional_data(n_samples=500, n_features=5000, n_clusters=5, save_path='../data/'):
+    y = np.random.randint(0, n_clusters, size=n_samples)
+
+    centroids = np.random.uniform(-5, 5, size=(n_clusters, n_features)).astype(np.float32)
+
+    noise = np.random.normal(0, 1, size=(n_samples, n_features)).astype(np.float32)
+    X = centroids[y] + noise
+    
+    X_df = pd.DataFrame(X)
+    X_df['label'] = y
+    
+    os.makedirs(save_path, exist_ok=True)
+    # Salvataggio binario compresso per risparmiare spazio
+    X_df.to_csv(os.path.join(save_path, 'demo_data_continuous.csv'), index=False)
+    
+    return X, y
 
 class Create_Dataset(Dataset):
     def __init__(self, features):
