@@ -39,7 +39,7 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
-data/
+data/1Kgenome_project/
 # Unit test / coverage reports
 htmlcov/
 .tox/
