@@ -56,7 +56,7 @@ python src/main.py --model vae --data_dir ./data/demo_data_multiclass.csv --data
 
 Continuous:
 ```bash
-python src/main.py --model dgd --data_dir ./data/continuous_demo.csv --data_type continuous --loss mse
+python src/main.py --model dgd --data_dir ./data/demo_data_continuous.csv --data_type continuous --loss mse
 ```
 
 
