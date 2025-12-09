@@ -59,10 +59,30 @@ Continuous:
 python src/main.py --model dgd --data_dir ./data/demo_data_continuous.csv --data_type continuous --loss mse
 ```
 
+For **CSV** inputs, you can optionally include a `label` column. The pipeline automatically removes it from the feature matrix and keeps it as `y`, enabling stratified splitting and coloured plots without extra configuration.
 
-The model now also supports **NPZ** files as input.
+The model also supports **NPZ** files as input.
 
 ## Usage with NPZ files
 
 * The `.npz` file must contain the **`X`** key, which holds the dataset.
 * If labels are present, they should be stored under the **`y`** key (optional).
+
+### 2.2 Custom Train/Test Splits
+
+By default, `src/main.py` loads a single dataset (from `--data_dir`) and performs an internal train/val or train/val/test split. To bring your own splits, use the optional arguments:
+
+* `--train_data_path`: path to the dataset that should be split into train/val subsets.
+* `--test_data_path`: external test set evaluated after training; when provided, the training data is always split into train/val automatically.
+
+Example: train on a custom dataset and evaluate on a held-out test file.
+
+```bash
+python src/main.py \
+    --model dgd \
+    --train_data_path ./data/my_train.csv \
+    --test_data_path ./data/my_test.csv \
+    --test
+```
+
+If you only pass `--train_data_path`, the script treats that file the same way it used to treat `--data_dir`, applying the selected split mode internally.
