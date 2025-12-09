@@ -24,23 +24,48 @@ def compute_decoder_params(output_features, window_size, overlap):
     return num_neurons, padding_needed
 
 
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+
 def PCA_latent(rep_train, rep_val, y_train=None, y_val=None,
                dir_to_save='./', model='dgd', mode='train'):
 
+    # ---- Added scaler ----
+    scaler = StandardScaler()
+
     if model == 'dgd':
-        pca = PCA(n_components=2)
         if mode == 'train':
-            train_lat = pca.fit_transform(rep_train.z.detach().cpu().numpy())
-            val_lat = pca.transform(rep_val.z.detach().cpu().numpy())
+            train_data = rep_train.z.detach().cpu().numpy()
+            val_data = rep_val.z.detach().cpu().numpy()
+
+            train_scaled = scaler.fit_transform(train_data)
+            val_scaled = scaler.transform(val_data)
+
+            pca = PCA(n_components=2)
+            train_lat = pca.fit_transform(train_scaled)
+            val_lat = pca.transform(val_scaled)
+
         else:
-            val_lat = pca.fit_transform(rep_val.z.detach().cpu().numpy())
+            val_data = rep_val.z.detach().cpu().numpy()
+            val_scaled = scaler.fit_transform(val_data)
+
+            pca = PCA(n_components=2)
+            val_lat = pca.fit_transform(val_scaled)
+
     else:
-        pca = PCA(n_components=2)
         if mode == 'train':
-            train_lat = pca.fit_transform(rep_train)
-            val_lat = pca.transform(rep_val)
+            train_scaled = scaler.fit_transform(rep_train)
+            val_scaled = scaler.transform(rep_val)
+
+            pca = PCA(n_components=2)
+            train_lat = pca.fit_transform(train_scaled)
+            val_lat = pca.transform(val_scaled)
+
         else:
-            val_lat = pca.fit_transform(rep_val)
+            val_scaled = scaler.fit_transform(rep_val)
+
+            pca = PCA(n_components=2)
+            val_lat = pca.fit_transform(val_scaled)
 
     if mode == "train":
         df_train = pd.DataFrame({"Dim 1": train_lat[:, 0], "Dim 2": train_lat[:, 1]})
@@ -85,7 +110,6 @@ def PCA_latent(rep_train, rep_val, y_train=None, y_val=None,
         ax.grid()
         ax.get_legend().remove()
 
-    # Add legend outside
     legend_elements = [plt.Line2D([0], [0], marker='o', color='w', label=label,
                                   markerfacecolor=label_palette[label],
                                   markeredgecolor='gray', markersize=10)
@@ -93,7 +117,6 @@ def PCA_latent(rep_train, rep_val, y_train=None, y_val=None,
 
     fig.legend(handles=legend_elements, loc='upper right', bbox_to_anchor=(1.12, 1))
 
-    # ---------- Save ----------
     suffix = "PCA_latent_test.png" if mode == "test" else "PCA_latent.png"
     plt.savefig(f"{dir_to_save}/{suffix}", bbox_inches='tight')
     plt.close()
