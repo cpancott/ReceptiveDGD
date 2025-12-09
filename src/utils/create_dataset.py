@@ -141,32 +141,45 @@ def load_and_split_data(
     n_features=None
 ):
     X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
-
-    strat = y if y is not None else None
+    has_labels = y is not None
 
     if split_mode == "train_val":
-        X_train, X_val, y_train, y_val = train_test_split(
-            X, y, test_size=val_size, stratify=strat, random_state=12
-        )
+        if has_labels:
+            X_train, X_val, y_train, y_val = train_test_split(
+                X, y, test_size=val_size, stratify=y, random_state=12
+            )
+        else:
+            X_train, X_val = train_test_split(
+                X, test_size=val_size, random_state=12
+            )
+            y_train = y_val = None
         return X_train, X_val, y_train, y_val, X_train.shape[1]
 
     elif split_mode == "train_val_test":
         # First split: temp + test
-        X_temp, X_test, y_temp, y_test = train_test_split(
-            X, y, test_size=test_size, stratify=strat, random_state=12
-        )
-
-        # Second split: train + val (on the remaining portion)
-        if y is not None:
+        if has_labels:
+            X_temp, X_test, y_temp, y_test = train_test_split(
+                X, y, test_size=test_size, stratify=y, random_state=12
+            )
             strat_temp = y_temp
         else:
+            X_temp, X_test = train_test_split(
+                X, test_size=test_size, random_state=12
+            )
+            y_temp = y_test = None
             strat_temp = None
 
         val_ratio = val_size / (1 - test_size)
 
-        X_train, X_val, y_train, y_val = train_test_split(
-            X_temp, y_temp, test_size=val_ratio, stratify=strat_temp, random_state=12
-        )
+        if has_labels:
+            X_train, X_val, y_train, y_val = train_test_split(
+                X_temp, y_temp, test_size=val_ratio, stratify=strat_temp, random_state=12
+            )
+        else:
+            X_train, X_val = train_test_split(
+                X_temp, test_size=val_ratio, random_state=12
+            )
+            y_train = y_val = None
 
         return X_train, X_val, X_test, y_train, y_val, y_test, X_train.shape[1]
 
