@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
+from torch.utils.data import DataLoader
 from sklearn.model_selection import train_test_split
 import os
 
@@ -98,12 +99,6 @@ class Create_Dataset(Dataset):
     def __getitem__(self, idx):
         return self.features[idx],idx
 
-
-import os
-import numpy as np
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from torch.utils.data import DataLoader
 
 
 def _read_dataset(data_path, n_samples=None, n_features=None):
