@@ -7,6 +7,8 @@ def parse_args():
 
     parser.add_argument('--model', type=str, default='dgd', required=False)
     parser.add_argument('--data_dir', type=str, help='Data directory', default='./data/demo_data.csv')
+    parser.add_argument('--train_data_path', type=str, default='', help='Optional path to a dedicated training dataset (overrides --data_dir when provided).')
+    parser.add_argument('--test_data_path', type=str, default='', help='Optional path to an external test dataset used only for evaluation.')
     parser.add_argument('--batch_size', type=int, help='Batch size', default=32)
     parser.add_argument('--window_size', type=int, help='Window size', default=800)
     parser.add_argument('--overlap', type=int, help='Overlap', default=200)

@@ -106,14 +106,7 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader
 
 
-def load_and_split_data(
-    data_path, 
-    split_mode="train_val", 
-    val_size=0.2,
-    test_size=0.1,
-    n_samples=None,
-    n_features=None
-):
+def _read_dataset(data_path, n_samples=None, n_features=None):
     file_ext = os.path.splitext(data_path)[-1]
 
     if file_ext == '.csv':
@@ -133,7 +126,6 @@ def load_and_split_data(
     else:
         raise ValueError(f"Unsupported file extension: {file_ext}")
 
-    # Optional trims
     if n_samples is not None:
         X = X.iloc[:n_samples]
         if y is not None:
@@ -142,10 +134,20 @@ def load_and_split_data(
     if n_features is not None:
         X = X.iloc[:, :n_features]
 
-    if y is not None:
-        strat = y
-    else:
-        strat = None
+    return X, y
+
+
+def load_and_split_data(
+    data_path, 
+    split_mode="train_val", 
+    val_size=0.2,
+    test_size=0.1,
+    n_samples=None,
+    n_features=None
+):
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
+
+    strat = y if y is not None else None
 
     if split_mode == "train_val":
         X_train, X_val, y_train, y_val = train_test_split(
@@ -175,6 +177,11 @@ def load_and_split_data(
 
     else:
         raise ValueError("split_mode must be 'train_val' or 'train_val_test'")
+
+
+def load_dataset_only(data_path, n_samples=None, n_features=None):
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
+    return X, y, X.shape[1]
 
 
 def create_dataloaders(X_train, X_val, X_test=None, batch_size=32, num_workers=0):
