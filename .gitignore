@@ -41,6 +41,9 @@ pip-delete-this-directory.txt
 
 data/1Kgenome_project/
 data/demo_fmnist.csv
+data/demo_train.csv
+data/demo_test.csv
+
 # Unit test / coverage reports
 htmlcov/
 .tox/
