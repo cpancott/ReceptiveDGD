@@ -1,6 +1,15 @@
 # A Generative Model for Dimensionality Reduction with Millions of Features and Few Samples
 
-This repository contains the code and resources to reproduce the paper results.
+This repository contains the code and resources to run the Receptive DGD model and to reproduce the paper results.
+
+## Start Here
+
+Recommended flow:
+
+1. Complete installation first (see below)
+2. Run the example notebook with demo data: [notebooks/training_demo.ipynb](notebooks/training_demo.ipynb).
+3. After that, replace demo data with your own dataset in `data/`.
+4. Keep using the notebook API or switch to CLI commands for more control.
 
 ## Repository Structure
 
@@ -34,6 +43,24 @@ conda activate DGD_dim_reduction
 # Install required packages
 pip install -r requirements.txt
 ```
+
+### 1.1 Notebook quickstart (after installation)
+
+Start with the demo data to verify everything works end-to-end, then move to your own dataset.
+
+```python
+from src import ReceptiveDGD
+
+model = ReceptiveDGD(data_type="binary", device="cpu")
+Z = model.fit_transform(X, epochs=200, log_every=50)
+```
+
+Notes:
+
+- `fit` performs an internal train/val split.
+- `fit_transform` trains first, then applies `transform` on the full `X`.
+- If a `label` column is present in your CSV, you can use it for colored latent plots.
+- You can run the notebook on demo files first, then replace `X` with your own data loaded from `data/`.
 
 ## 2 Data & Loss Options
 The training pipeline now supports three input data types via `--data_type`:
