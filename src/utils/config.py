@@ -2,6 +2,17 @@ import argparse
 import os
 from pathlib import Path
 
+
+def str2bool(value):
+    if isinstance(value, bool):
+        return value
+    value = str(value).strip().lower()
+    if value in {'true', '1', 'yes', 'y', 'on'}:
+        return True
+    if value in {'false', '0', 'no', 'n', 'off'}:
+        return False
+    raise argparse.ArgumentTypeError('Boolean value expected (true/false).')
+
 def parse_args():
     parser = argparse.ArgumentParser()
 
@@ -18,16 +29,19 @@ def parse_args():
     parser.add_argument('--mixture', type=int, default=5, help='Number of mixture components in the DGD model.')
     parser.add_argument('--dir_save', type=str, default='Experiments/')
     parser.add_argument('--epochs', type=int, default=10)
-    parser.add_argument('--class_weights', type=str, default='1', help='Positive class weight (binary) or "balance" to auto-compute class weights in both binary and categorical data.')
+    parser.add_argument('--learning_rate', type=float, default=1e-3, help='Learning rate for the main optimizer in both DGD and VAE.')
+    parser.add_argument('--class_weights', type=str, default='1', help='Positive class weight (binary) or "balance" to auto-compute class weights for binary/categorical data. Ignored for continuous/1kpg/1kpg_continuous.')
     parser.add_argument('--num_workers', type=int, default=0)
     parser.add_argument('--dropout', type=float, default=0.2)
-    parser.add_argument('--hidden_layers', type=int, default=1)
+    parser.add_argument('--hidden_layers', type=int, default=2)
     parser.add_argument('--beta', type=float, default=1.0,help='Beta parameter for KL divergence in VAE and GMM regularization in GMM.')
-    parser.add_argument('--data_type', type=str, choices=['binary','categorical','continuous'], default='binary', help='Input feature type for reconstruction.')
-    parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous).')
-    parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse. Empty selects by data_type.')
+    parser.add_argument('--data_type', type=str, choices=['binary','categorical','continuous','1kpg','1kpg_continuous'], default='binary', help='Input feature type for reconstruction.')
+    parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous/1kpg/1kpg_continuous).')
+    parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse|binomial_n2. Empty selects by data_type.')
     parser.add_argument('--activation', type=str, default=None, help='Activation function to use in the model. Default is GELU if not specified.')
     parser.add_argument('--test', action='store_true', default=False, help='Flag to indicate testing mode.')
+    parser.add_argument('--sample_weights', action='store_true', default=False, help='Optional path to per-sample weights for reconstruction loss.')
+    parser.add_argument('--save_checkpoints', type=str2bool, default=True, help='Whether to save model checkpoints during train/test (true/false).')
 
     return parser.parse_args()
 

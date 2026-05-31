@@ -24,48 +24,37 @@ def compute_decoder_params(output_features, window_size, overlap):
     return num_neurons, padding_needed
 
 
-from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 
 def PCA_latent(rep_train, rep_val, y_train=None, y_val=None,
                dir_to_save='./', model='dgd', mode='train'):
-
-    # ---- Added scaler ----
-    scaler = StandardScaler()
 
     if model == 'dgd':
         if mode == 'train':
             train_data = rep_train.z.detach().cpu().numpy()
             val_data = rep_val.z.detach().cpu().numpy()
 
-            train_scaled = scaler.fit_transform(train_data)
-            val_scaled = scaler.transform(val_data)
 
             pca = PCA(n_components=2)
-            train_lat = pca.fit_transform(train_scaled)
-            val_lat = pca.transform(val_scaled)
+            train_lat = pca.fit_transform(train_data)
+            val_lat = pca.transform(val_data)
 
         else:
             val_data = rep_val.z.detach().cpu().numpy()
-            val_scaled = scaler.fit_transform(val_data)
-
             pca = PCA(n_components=2)
-            val_lat = pca.fit_transform(val_scaled)
+            val_lat = pca.fit_transform(val_data)
 
     else:
         if mode == 'train':
-            train_scaled = scaler.fit_transform(rep_train)
-            val_scaled = scaler.transform(rep_val)
 
             pca = PCA(n_components=2)
-            train_lat = pca.fit_transform(train_scaled)
-            val_lat = pca.transform(val_scaled)
+            train_lat = pca.fit_transform(rep_train)
+            val_lat = pca.transform(rep_val)
 
         else:
-            val_scaled = scaler.fit_transform(rep_val)
-
+            val_data = rep_val
             pca = PCA(n_components=2)
-            val_lat = pca.fit_transform(val_scaled)
+            val_lat = pca.fit_transform(val_data)
 
     if mode == "train":
         df_train = pd.DataFrame({"Dim 1": train_lat[:, 0], "Dim 2": train_lat[:, 1]})
@@ -319,6 +308,10 @@ def compute_balanced_class_weights(data_type, features, n_classes):
             else:
                 weights[idx] = total / (n_classes * count)
         return weights
+
+    if data_type == '1kpg':
+        warnings.warn('balance requested for 1kpg data; ignoring and using weight 1.0 (binomial loss does not use class_weights).')
+        return 1.0
 
     warnings.warn('balance requested for continuous data; ignoring and using weight 1.0.')
     return 1.0
