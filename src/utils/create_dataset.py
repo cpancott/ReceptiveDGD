@@ -132,6 +132,28 @@ def _read_dataset(data_path, n_samples=None, n_features=None):
     return X, y
 
 
+def normalize_1kpg_continuous(train_df, val_df, test_df=None, eps=1e-8):
+    """Normalize 0/1/2 genotypes using allele frequency estimated on train."""
+    train_arr = train_df.to_numpy(dtype=np.float32, copy=False)
+    val_arr = val_df.to_numpy(dtype=np.float32, copy=False)
+
+    p = train_arr.mean(axis=0, dtype=np.float64).astype(np.float32) / np.float32(2.0)
+    denom = np.sqrt(np.float32(2.0) * p * (np.float32(1.0) - p) + np.float32(eps)).astype(np.float32)
+
+    train_norm = (train_arr - (np.float32(2.0) * p)) / denom
+    val_norm = (val_arr - (np.float32(2.0) * p)) / denom
+
+    if test_df is None:
+        return train_norm.astype(np.float32, copy=False), val_norm.astype(np.float32, copy=False)
+
+    test_arr = test_df.to_numpy(dtype=np.float32, copy=False)
+    test_norm = (test_arr - (np.float32(2.0) * p)) / denom
+    return (
+        train_norm.astype(np.float32, copy=False),
+        val_norm.astype(np.float32, copy=False),
+        test_norm.astype(np.float32, copy=False),
+    )
+
 def load_and_split_data(
     data_path, 
     split_mode="train_val", 
@@ -153,6 +175,8 @@ def load_and_split_data(
                 X, test_size=val_size, random_state=12
             )
             y_train = y_val = None
+        if getattr(X_train, 'shape', None) is not None and '1kpg_continuous' in str(data_path):
+            X_train, X_val = normalize_1kpg_continuous(X_train, X_val)
         return X_train, X_val, y_train, y_val, X_train.shape[1]
 
     elif split_mode == "train_val_test":
@@ -180,6 +204,9 @@ def load_and_split_data(
                 X_temp, test_size=val_ratio, random_state=12
             )
             y_train = y_val = None
+
+        if '1kpg_continuous' in str(data_path):
+            X_train, X_val, X_test = normalize_1kpg_continuous(X_train, X_val, X_test)
 
         return X_train, X_val, X_test, y_train, y_val, y_test, X_train.shape[1]
 

@@ -22,6 +22,9 @@ def main():
     args=parse_args()
     model, mixture = args.model,args.mixture
     raw_class_weights = args.class_weights
+    sample_weights = args.sample_weights
+    save_checkpoints = args.save_checkpoints
+    learning_rate = args.learning_rate
     loss_override = args.loss
     declared_n_classes = args.n_classes
     activation=parse_activation(args.activation)
@@ -119,8 +122,8 @@ def main():
             n_classes = declared_n_classes
     else:
         if declared_n_classes > 1:
-            raise ValueError('Binary or continuous data cannot use n_classes > 1. Use --data_type categorical for multiclass.')
-        n_classes = 1  # binary & continuous use single-channel reconstruction
+            raise ValueError('Binary, continuous, 1kpg, or 1kpg_continuous data cannot use n_classes > 1. Use --data_type categorical for multiclass.')
+        n_classes = 1  # binary, continuous, 1kpg, and 1kpg_continuous use single-channel reconstruction
 
     if args.data_type == 'categorical' and n_classes <= 1:
         raise ValueError('Categorical data requires n_classes > 1.')
@@ -139,12 +142,15 @@ def main():
             activation=activation,
             mixture=mixture,
             device=args.device,
+            learning_rate=learning_rate,
             beta=args.beta,
             data_type=args.data_type,
             n_classes=n_classes,
             class_weights=class_weights,
             loss_override=loss_override,
             output_features=output_features,
+            sample_weights=sample_weights,
+            save_checkpoints=save_checkpoints,
         )
 
         print('Start DGD Training')
@@ -197,11 +203,14 @@ def main():
             activation=activation,
             z_dim=args.z_dim,
             device=args.device,
+            learning_rate=learning_rate,
             beta=args.beta,
             data_type=args.data_type,
             n_classes=n_classes,
             class_weights=class_weights,
             loss_override=loss_override,
+            sample_weights=sample_weights,
+            save_checkpoints=save_checkpoints,
         )
 
         print('Start VAE Training')

@@ -7,12 +7,14 @@ import numpy as np
 
 
 def test_vae(model, test_loader, directory='./', device='cuda:0',
-              class_weights=10, n_classes=1, data_type='binary', loss_override='', beta=0):
-    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override)
+              class_weights=10, n_classes=1, data_type='binary', loss_override='', beta=0,sample_weights=None,
+              save_checkpoints=True):
+    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override,sample_weights=sample_weights)
 
 
     best_checkpoint_path = os.path.join(directory, 'checkpoint_best_model', 'model_state.pth')
-    model.load_state_dict(torch.load(best_checkpoint_path,weights_only=True))
+    if save_checkpoints and os.path.exists(best_checkpoint_path):
+        model.load_state_dict(torch.load(best_checkpoint_path,weights_only=True))
     model.eval()
 
     all_mu_test, all_logvar_test = [],[]
@@ -26,11 +28,13 @@ def test_vae(model, test_loader, directory='./', device='cuda:0',
             y_test, mu_test, logvar_test = model(x_test)
             all_mu_test.append(mu_test.detach().cpu())
             all_logvar_test.append(logvar_test.detach().cpu())
-            loss = loss_func(y_test, x_test) / x_test.shape[1]
-            distrib_loss = KL_Loss(y_test, x_test, mu_test, logvar_test, beta=beta)
-            total_loss = loss + distrib_loss
+            loss = loss_func(y_test, x_test)
+            distrib_loss = KL_Loss(y_test, x_test, mu_test, logvar_test)
+            loss_norm = loss / x_test.shape[0]
+            distrib_loss_norm = distrib_loss / x_test.shape[0]
+            total_loss = loss_norm + beta * distrib_loss_norm
             test_recon += loss
-            test_kl += distrib_loss
+            test_kl += beta * distrib_loss
         y_test_final = y_test
 
     all_mu_test = torch.cat(all_mu_test, dim=0)

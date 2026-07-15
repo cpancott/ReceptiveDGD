@@ -23,11 +23,13 @@ class DGDEstimator:
         activation,
         mixture: int,
         device: str,
+        learning_rate: float,
         beta: float,
         data_type: str,
         n_classes: int,
         class_weights,
-        loss_override: str = '',
+        loss_override: str = '', sample_weights,
+        save_checkpoints: bool = True,
         output_features: Optional[int] = None,
     ) -> None:
         self.z_dim = z_dim
@@ -39,10 +41,13 @@ class DGDEstimator:
         self.mixture = mixture
         self.activation = activation
         self.device = device
+        self.learning_rate = learning_rate
         self.beta = beta
         self.data_type = data_type
         self.n_classes = n_classes
         self.class_weights = class_weights
+        self.sample_weights= sample_weights
+        self.save_checkpoints = save_checkpoints
         self.loss_override = loss_override
         self.output_features = output_features
 
@@ -68,6 +73,7 @@ class DGDEstimator:
             self.n_classes,
             activation=self.activation,
         ).to(self.device)
+        
         self.gmm = GaussianMixture(dim=self.z_dim, n_mix_comp=self.mixture).to(self.device)
         self.train_representation = RepresentationLayer(
             n_rep=self.z_dim,
@@ -103,11 +109,14 @@ class DGDEstimator:
             val_rep=self.val_representation,
             device=self.device,
             gmm=self.gmm,
+            learning_rate=self.learning_rate,
             class_weights=self.class_weights,
             n_classes=self.n_classes,
             beta=self.beta,
             data_type=self.data_type,
             loss_override=self.loss_override,
+            sample_weights=self.sample_weights,
+            save_checkpoints=self.save_checkpoints,
         )
         (
             self.decoder,
@@ -151,6 +160,8 @@ class DGDEstimator:
             beta=self.beta,
             data_type=self.data_type,
             loss_override=self.loss_override,
+            sample_weights=self.sample_weights,
+            save_checkpoints=self.save_checkpoints,
         )
         (
             self.decoder,
@@ -182,11 +193,14 @@ class ReceptiveVAEEstimator:
         activation,
         z_dim: int,
         device: str,
+        learning_rate: float,
         beta: float,
         data_type: str,
         n_classes: int,
         class_weights,
-        loss_override: str = '',
+        loss_override: str = '',sample_weights,
+        save_checkpoints: bool = True,
+
     ) -> None:
         self.input_features = input_features
         self.n_blocks = n_blocks
@@ -197,11 +211,14 @@ class ReceptiveVAEEstimator:
         self.z_dim = z_dim
         self.activation = activation
         self.device = device
+        self.learning_rate = learning_rate
         self.beta = beta
         self.data_type = data_type
         self.n_classes = n_classes
         self.class_weights = class_weights
         self.loss_override = loss_override
+        self.sample_weights=sample_weights
+        self.save_checkpoints = save_checkpoints
 
         self.model: Optional[ReceptiveVAE] = None
         self.latents_train = None
@@ -231,6 +248,7 @@ class ReceptiveVAEEstimator:
             train_loader,
             val_loader,
             n_epochs=epochs,
+            learning_rate=self.learning_rate,
             device=self.device,
             class_weights=self.class_weights,
             directory=directory,
@@ -238,6 +256,8 @@ class ReceptiveVAEEstimator:
             data_type=self.data_type,
             loss_override=self.loss_override,
             beta=self.beta,
+            sample_weights=self.sample_weights,
+            save_checkpoints=self.save_checkpoints,
         )
         (
             self.model,
@@ -272,6 +292,8 @@ class ReceptiveVAEEstimator:
             data_type=self.data_type,
             loss_override=self.loss_override,
             beta=self.beta,
+            sample_weights=self.sample_weights,
+            save_checkpoints=self.save_checkpoints,
         )
         (
             self.model,

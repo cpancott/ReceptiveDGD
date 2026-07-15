@@ -8,13 +8,13 @@ from utils.loss_factory import get_recon_loss, KL_Loss
 
 def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=1e-3, learning_rate_rep=1e-2,
               n_epochs=100, directory='./', device='cuda:0', class_weights=10, n_classes=1, beta=1.0, data_type='binary',
-              loss_override=''):
+              loss_override='',sample_weights=None, save_checkpoints=True):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     rep_optim = torch.optim.Adam(rep.parameters(), lr=learning_rate_rep)
     rep_val_optim = torch.optim.Adam(val_rep.parameters(), lr=learning_rate_rep)
     gmm_optim = torch.optim.Adam(gmm.parameters(), lr=0.005)
 
-    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override)
+    loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override,sample_weights=sample_weights)
 
     train_history_rec, val_history_rec = [], []
     train_history_gmm, val_history_gmm = [], []
@@ -45,16 +45,22 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
 
             z = rep(index)
             y = model(z)
-            recon_loss = loss_func(y, x) / x.shape[1]
+            recon_loss = loss_func(y, x)
             distrib_loss = gmm(z).sum() / z.shape[1]
-            loss = recon_loss + beta * distrib_loss
+
+            recon_loss_norm = recon_loss / x.shape[0]
+            distrib_loss_norm = distrib_loss / x.shape[0]
+            loss = recon_loss_norm + beta * distrib_loss_norm
             loss.backward()
             optim.step()
             gmm_optim.step()
 
             train_recon += recon_loss
             train_gmm += beta * distrib_loss
-            train_progress_bar.set_postfix({'Reconstruction Loss': train_recon.item() / (i+1), 'GMM Loss': train_gmm.item() / (i+1)})
+            train_progress_bar.set_postfix({
+                'Reconstruction Loss': recon_loss_norm.item(),
+                'GMM Loss': (beta * distrib_loss_norm).item(),
+            })
 
         rep_optim.step()
         d = len(train_loader.dataset)
@@ -76,13 +82,19 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
             index_rep = index_rep.to(device)
             z = val_rep(index_rep)
             y = model(z)
-            recon_loss = loss_func(y, x) / x.shape[1]
+            recon_loss = loss_func(y, x)
             distrib_loss = gmm(z).sum() / z.shape[1]
-            val_loss = recon_loss + beta * distrib_loss
+
+            recon_loss_norm = recon_loss / x.shape[0]
+            distrib_loss_norm = distrib_loss / x.shape[0]
+            val_loss = recon_loss_norm + beta * distrib_loss_norm
             val_loss.backward()
             val_recon += recon_loss
             val_gmm += beta * distrib_loss
-            val_progress_bar.set_postfix({'Reconstruction Loss': val_recon.item() / (i+1), 'GMM Loss': val_gmm.item() / (i+1)})
+            val_progress_bar.set_postfix({
+                'Reconstruction Loss': recon_loss_norm.item(),
+                'GMM Loss': (beta * distrib_loss_norm).item(),
+            })
 
         d = len(val_loader.dataset)
         val_history_gmm.append(val_gmm.item() / d)
@@ -91,16 +103,17 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
         if val_history_rec[-1] < best_val_loss:
             best_val_loss = val_history_rec[-1]
             patience = 0
-            checkpoint_path = os.path.join(directory, 'checkpoint_best_model')
-            os.makedirs(checkpoint_path, exist_ok=True)
-            torch.save(model.state_dict(), os.path.join(checkpoint_path, 'model_state.pth'))
-            torch.save(rep.state_dict(), os.path.join(checkpoint_path, 'rep_state.pth'))
-            torch.save(val_rep.state_dict(), os.path.join(checkpoint_path, 'val_rep_state.pth'))
-            torch.save(gmm.state_dict(), os.path.join(checkpoint_path, 'gmm_state.pth'))
-            torch.save(optim.state_dict(), os.path.join(checkpoint_path, 'optim_state.pth'))
-            torch.save(rep_optim.state_dict(), os.path.join(checkpoint_path, 'rep_optim_state.pth'))
-            torch.save(rep_val_optim.state_dict(), os.path.join(checkpoint_path, 'rep_val_optim_state.pth'))
-            torch.save(gmm_optim.state_dict(), os.path.join(checkpoint_path, 'gmm_optim_state.pth'))
+            if save_checkpoints:
+                checkpoint_path = os.path.join(directory, 'checkpoint_best_model')
+                os.makedirs(checkpoint_path, exist_ok=True)
+                torch.save(model.state_dict(), os.path.join(checkpoint_path, 'model_state.pth'))
+                torch.save(rep.state_dict(), os.path.join(checkpoint_path, 'rep_state.pth'))
+                torch.save(val_rep.state_dict(), os.path.join(checkpoint_path, 'val_rep_state.pth'))
+                torch.save(gmm.state_dict(), os.path.join(checkpoint_path, 'gmm_state.pth'))
+                torch.save(optim.state_dict(), os.path.join(checkpoint_path, 'optim_state.pth'))
+                torch.save(rep_optim.state_dict(), os.path.join(checkpoint_path, 'rep_optim_state.pth'))
+                torch.save(rep_val_optim.state_dict(), os.path.join(checkpoint_path, 'rep_val_optim_state.pth'))
+                torch.save(gmm_optim.state_dict(), os.path.join(checkpoint_path, 'gmm_optim_state.pth'))
         else:
             patience += 1
 
@@ -111,7 +124,7 @@ def train_dgd(model, train_loader, val_loader, rep, val_rep, gmm, learning_rate=
         print(f'Epoch {epoch+1} Validation - Reconstruction: {val_recon.item()/d:.4f}, GMM: {val_gmm.item()/d:.4f}')
         rep_val_optim.step()
 
-        if epoch % 50 == 0:
+        if save_checkpoints and epoch % 50 == 0:
             checkpoint_path = os.path.join(directory, f'checkpoint_epoch_{epoch}')
             os.makedirs(checkpoint_path, exist_ok=True)
             torch.save(model.state_dict(), os.path.join(checkpoint_path, 'model_state.pth'))
