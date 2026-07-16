@@ -46,8 +46,8 @@ early_stopping= (args.early_stopping =='True')
 coef_radius=args.coef_radius
 n_spheres = 10           
 std_dev = args.std_dev            
-save_directory=f'./std_dev_{std_dev}_coef_{coef_radius}/{model}/samples_{n_samples}_features_{n_features}_hdim_{hidden_dim}/Run_{run}/'
-
+#save_directory=f'./std_dev_{std_dev}_coef_{coef_radius}/{model}/samples_{n_samples}_features_{n_features}_hdim_{hidden_dim}/Run_{run}/'
+save_directory=f'./std_dev_{std_dev}_coef_{coef_radius}/{model}/beta_{args.beta}_warmup_{args.beta_warmup}/samples_{n_samples}_features_{n_features}_hdim_{hidden_dim}/Run_{run}/'
 
 X, labels = generate_high_dimensional_spherical_data(
     5000, n_features, n_spheres, std_dev,coef_radius
