@@ -1,6 +1,6 @@
 #!/bin/bash
 
-models=('DGD','VAE')
+models=('DGD' 'VAE')
 std_devs=(0.1 1)
 coef_radii=(0.2 0.5 1)
 n_samples_list=(50 100 150 200 500 1000 2000)
@@ -24,6 +24,9 @@ for model in "${models[@]}"; do
                 --n_epochs 1000 \
                 --run $run \
                 --std_dev $std_dev \
+                --beta 1.0 \
+                --beta_warmup True \
+                --beta_warmup_epochs 100 \
                 --early_stopping True \
                 --coef_radius $coef_radius
             done

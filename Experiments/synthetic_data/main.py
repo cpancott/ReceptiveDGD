@@ -25,9 +25,12 @@ parser.add_argument('--hidden_dim', type=int, help='hidden dimension',required=T
 parser.add_argument('--n_epochs',type=int,required=False,default=100)
 parser.add_argument('--run',type=int)
 parser.add_argument('--std_dev',type=float,default=0.1)
-parser.add_argument('--device',default='cpu')
+parser.add_argument('--device',default='cuda:1')
 parser.add_argument('--early_stopping',type=str,default='True')
 parser.add_argument('--coef_radius',type=float,default=1.0)
+parser.add_argument('--beta', type=float, default=1.0)
+parser.add_argument('--beta_warmup', type=str, default='False')
+parser.add_argument('--beta_warmup_epochs', type=int, default=100)
 
 args=parser.parse_args()
 
@@ -61,9 +64,13 @@ train_loader,val_loader,test_loader,len_train,len_val,len_test,y_train,y_val,y_t
 if model=='VAE':
 
     model=Simple_VAE(output_features, hidden_dim, z_dim).to(device)
-    train_loss,val_loss,model=vae_train(model, train_loader, val_loader, epochs=epochs, beta=1.0, learning_rate=1e-3,device=device,directory=save_directory,early_stopping=early_stopping)
+    train_loss,val_loss,model=vae_train(model, train_loader, val_loader, epochs=epochs,
+                                         beta=args.beta, beta_warmup_epochs=args.beta_warmup_epochs,
+                                         beta_warmup=(args.beta_warmup == 'True'),
+                                         learning_rate=1e-3, device=device,
+                                         directory=save_directory, early_stopping=early_stopping)
     test_loss,model=vae_test(model,test_loader,device=device)
-    test_rep=extract_latent_representations(model,test_loader)
+    test_rep=extract_latent_representations(model, test_loader, device=device)
 
     with open(os.path.join(save_directory, 'test_loss_history.pkl'), 'wb') as f:
         pickle.dump({
@@ -86,8 +93,8 @@ if model=='DGD':
     val_rep = RepresentationLayer(n_rep=z_dim,n_sample=len_val,value_init="zero").to(device)
     test_rep = RepresentationLayer(n_rep=z_dim,n_sample=len_test,value_init="zero").to(device)
 
-    model, gmm, epoch , rep , val_rep, train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=dgd_train(directory=save_directory,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, rep=rep,val_rep=val_rep, gmm=gmm,early_stopping=early_stopping)
-    model, gmm, test_rep, test_history_rec=dgd_test(model, test_loader, rep=rep, test_rep=test_rep, gmm=gmm)
+    model, gmm, epoch , rep , val_rep, train_history_rec,train_history_gmm,val_history_rec,val_history_gmm=dgd_train(directory=save_directory,model=dgd, train_loader=train_loader, val_loader=val_loader,n_epochs=epochs, rep=rep,val_rep=val_rep, gmm=gmm,device=device,early_stopping=early_stopping)
+    model, gmm, test_rep, test_history_rec=dgd_test(model, test_loader, rep=rep, test_rep=test_rep, gmm=gmm,device=device)
 
     with open(os.path.join(save_directory, 'test_mse_history.pkl'), 'wb') as f:
         pickle.dump({'test_history_rec': test_history_rec},f)

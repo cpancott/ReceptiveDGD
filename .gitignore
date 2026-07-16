@@ -102,6 +102,9 @@ ipython_config.py
 *.png
 *.pdf
 
+# Risultati generati dagli esperimenti synthetic_data
+/Experiments/synthetic_data/std_dev_*/
+
 # Cache Python
 __pycache__/
 *.pyc
