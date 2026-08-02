@@ -45,14 +45,8 @@ Notes:
 - If a `label` column is present in your CSV, you can use it for colored latent plots.
 - You can run the notebook on demo files first, then replace `X` with your own data loaded from `data/`.
 
-## 2 Data & Loss Options
-The training pipeline now supports three input data types via `--data_type`:
 
-- `binary`: (default) original behaviour with `WeightedBCELoss` on logits.
-- `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits.
-- `continuous`: real-valued features; uses `MSE` reconstruction loss.
-
-### 2.1 Example Commands
+## 2 CLI commands
 
 Binary (default):
 ```bash
@@ -71,7 +65,14 @@ python src/main.py --model dgd --data_dir ./data/demo_data_continuous.csv --data
 
 For **CSV** inputs, you can optionally include a `label` column. The pipeline automatically removes it from the feature matrix and keeps it as `y`, enabling stratified splitting and coloured plots without extra configuration.
 
-The model also supports **NPZ** files as input.
+The model also supports **NPZ** files as input (see below).
+
+### 2.1 Data & Loss Options
+The training pipeline now supports three input data types via `--data_type`:
+
+- `binary`: (default) original behaviour with `WeightedBCELoss` on logits.
+- `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits.
+- `continuous`: real-valued features; uses `MSE` reconstruction loss.
 
 ## Usage with NPZ files
 
