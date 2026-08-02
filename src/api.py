@@ -67,6 +67,83 @@ class DGD:
         self.plot_labels_train_: Optional[np.ndarray] = None
         self.plot_labels_val_: Optional[np.ndarray] = None
 
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}(z_dim={self.z_dim}, mixture={self.mixture}, "
+            f"window_size={self.window_size}, overlap={self.overlap}, "
+            f"hidden_layers={self.hidden_layers}, data_type='{self.data_type}', "
+            f"device='{self.device}')"
+        )
+
+    def summary(self, output_features: Optional[int] = None, *, print_summary: bool = True) -> str:
+        """
+        Show the model configuration and, when the number of output features is
+        known, the resulting decoder architecture (layer shapes, number of
+        receptive blocks, padding). This lets you check what a given set of
+        hyperparameters (window_size, overlap, hidden_layers, ...) actually
+        builds before spending time on a full training run.
+
+        Parameters
+        ----------
+        output_features:
+            Number of features of the data you plan to fit on (e.g. X.shape[1]).
+            If omitted, it falls back to the value learned during a previous
+            fit() call (self.output_features_), if any.
+        print_summary:
+            If True (default), also prints the summary to stdout.
+        """
+        features = output_features if output_features is not None else self.output_features_
+        activation_name = self.activation.__class__.__name__
+
+        lines = []
+        lines.append(f"{self.__class__.__name__} configuration")
+        lines.append("-" * 42)
+        lines.append(f"z_dim (latent dim)   : {self.z_dim}")
+        lines.append(f"mixture (GMM comps)  : {self.mixture}")
+        lines.append(f"window_size          : {self.window_size}")
+        lines.append(f"overlap              : {self.overlap}")
+        lines.append(f"hidden_layers        : {self.hidden_layers}")
+        lines.append(f"dropout              : {self.dropout}")
+        lines.append(f"activation           : {activation_name}")
+        lines.append(f"learning_rate        : {self.learning_rate}")
+        lines.append(f"beta                 : {self.beta}")
+        lines.append(f"data_type            : {self.data_type}")
+        lines.append(f"device               : {self.device}")
+
+        if features is None:
+            lines.append("")
+            lines.append(
+                "Decoder architecture: unknown (pass output_features=X.shape[1] to "
+                "summary(), or call fit() first, to see the resolved architecture)."
+            )
+        else:
+            n_blocks, padding = compute_decoder_params(features, self.window_size, self.overlap)
+            lines.append("")
+            lines.append(f"output_features      : {features}")
+            lines.append(f"decoder blocks       : {n_blocks} (padding: {padding} extra positions)")
+            lines.append("")
+            lines.append("Decoder MLP  latent  ->  block weights:")
+
+            in_dim = self.z_dim
+            for i in range(self.hidden_layers):
+                out_dim = in_dim * 2
+                lines.append(
+                    f"  [{i}] Linear({in_dim} -> {out_dim})  ->  {activation_name}  ->  Dropout(p={self.dropout})"
+                )
+                in_dim = out_dim
+            lines.append(f"  [out] Linear({in_dim} -> {n_blocks})  ->  {activation_name}")
+            lines.append("")
+            lines.append(
+                f"Receptive expansion: {n_blocks} blocks x window_size={self.window_size} "
+                f"(overlap={self.overlap})  ->  {n_blocks * (self.window_size - self.overlap) + self.overlap} "
+                f"positions, cropped/padded to {features} output features"
+            )
+
+        text = "\n".join(lines)
+        if print_summary:
+            print(text)
+        return text
+
     @staticmethod
     def _to_frame(X) -> pd.DataFrame:
         if isinstance(X, pd.DataFrame):
