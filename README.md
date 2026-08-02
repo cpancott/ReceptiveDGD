@@ -11,23 +11,6 @@ Recommended flow:
 3. After that, replace demo data with your own dataset in `data/`.
 4. Keep using the notebook API or switch to CLI commands (instructions below).
 
-## Repository Structure
-
-```
-src/
-    Code for running:
-        - Deep Generative Decoder (DGD) with a receptive field layer
-        - Variational Autoencoder (VAE) with a receptive field layer
-    Includes a README.md with example commands to run the models via command line on a toy dataset.
-
-data/
-    Folder where you can find some datasets used to reproduce experiments
-
-Experiments/
-    - Code and notebooks for reproducing results on synthetic datasets.
-    - Code and notebooks for reproducing results on the ICGC dataset.
-```
-
 ## Getting Started
 
 ### 1. Installation
@@ -113,3 +96,11 @@ python src/main.py \
 ```
 
 If you only pass `--train_data_path`, the script treats that file the same way it used to treat `--data_dir`, applying the selected split mode internally.
+
+## Reproducing paper results
+
+```
+Experiments/
+    - Code and notebooks for reproducing results on synthetic datasets.
+    - Code and notebooks for reproducing results on the ICGC dataset.
+```
