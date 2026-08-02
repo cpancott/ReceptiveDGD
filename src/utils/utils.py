@@ -371,3 +371,35 @@ def resolve_class_weights(raw_value, data_type, features, n_classes):
             numeric_value = 1.0
         return _normalize_class_weights(numeric_value, data_type, n_classes)
     return _normalize_class_weights(raw_value, data_type, n_classes)
+
+
+def get_beta(epoch: int, beta_target: float, warmup: bool = False, warmup_epochs: int = 100) -> float:
+    """Compute the KL/GMM regularization weight (beta) for a given epoch.
+
+    Here we Implement a linear KL warm-up, usally used to
+    avoid posterior collapse: beta goes linearly from 0 up to
+    `beta_target` over the first `warmup_epochs` epochs, then held constant
+    at `beta_target` for the rest of training.
+
+    Parameters
+    ----------
+    epoch : int
+        Current epoch, 0-indexed (as produced by `for epoch in range(n_epochs)`).
+    beta_target : float
+        The final/target beta value (the existing --beta argument).
+    warmup : bool
+        If False, warm-up is disabled and beta_target is returned unchanged
+        (fully backward compatible with the previous behaviour).
+    warmup_epochs : int
+        Number of epochs over which beta ramps from 0 to beta_target.
+        Must be > 0 for warm-up to have any effect; if <= 0, warm-up is
+        skipped and beta_target is returned immediately.
+
+    Returns
+    -------
+    float
+        The beta value to use for this epoch.
+    """
+    if not warmup or warmup_epochs <= 0:
+        return beta_target
+    return beta_target * min(1.0, (epoch + 1) / warmup_epochs)

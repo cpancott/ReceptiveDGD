@@ -5,6 +5,7 @@ from torch.utils.data import Dataset
 from torch.utils.data import DataLoader
 from sklearn.model_selection import train_test_split
 import os
+import json
 
 def generate_binary_high_dimensional_data(n_samples, n_features, n_spheres, std_dev, radius_coeff=1.0, threshold=0.5):
     
@@ -89,38 +90,90 @@ def generate_continuous_high_dimensional_data(n_samples=500, n_features=5000, n_
     
     return X, y
 
+
 class Create_Dataset(Dataset):
-    def __init__(self, features):
-        self.features = torch.FloatTensor(features)
-    
-    def __len__(self):
-        return len(self.features)
-    
-    def __getitem__(self, idx):
-        return self.features[idx],idx
+    """
+    memory_mode:
+        - 'float32'  -> comportamento normale
+        - 'float16'  -> usa metà RAM, nessuna perdita seria di precisione
+        - 'uint8'    -> usa 4x meno RAM, ma solo se i dati sono interi/binary
+    """
+    def __init__(self, features, memory_mode='float32'):
 
+        if memory_mode == 'float32':
+            self.x = torch.tensor(features, dtype=torch.float32)
 
+        elif memory_mode == 'float16':
+            self.x = torch.tensor(features, dtype=torch.float16)
 
-def _read_dataset(data_path, n_samples=None, n_features=None):
-    file_ext = os.path.splitext(data_path)[-1]
+        elif memory_mode == 'uint8':
+            self.x = torch.tensor(features, dtype=torch.uint8)
 
-    if file_ext == '.csv':
-        X = pd.read_csv(data_path)
-
-        if 'label' in X.columns:
-            y = X['label']
-            X = X.drop('label', axis=1)
         else:
-            y = None
+            raise ValueError("memory_mode must be 'float32', 'float16', or 'uint8'")
 
-    elif file_ext == '.npz':
-        npz = np.load(data_path, allow_pickle=True)
-        X = pd.DataFrame(npz['X'])
-        y = npz['y'] if 'y' in npz.files else None
+        self.memory_mode = memory_mode
+
+    def __len__(self):
+        return len(self.x)
+
+    def __getitem__(self, idx):
+        # Convertiamo sempre a float32 per il modello
+        return self.x[idx].to(torch.float32), idx
+
+
+
+def _read_dataset(data_path=None, n_samples=None, n_features=None, data_name=None):
+    """
+    Carica un dataset da CSV, NPZ o dal dataset ICGC.
+    Se data_name=='icgc', carica il dataset ICGC locale con Primary_site come label.
+    """
+    if data_name == 'icgc':
+        # Caricamento dataset ICGC
+        tumor_df = pd.DataFrame(np.load(f'{data_path}/ICGC_binary_data.npy'))
+
+        with open(f'{data_path}/ICGC_binary_index.json', 'r') as f:
+            ID_tumor = json.load(f)
+
+        with open(f'{data_path}/ICGC_binary_columns.json', 'r') as f:
+            column_mapping = json.load(f)
+
+        with open(f'{data_path}/donor_type_mapping_binary.json', 'r') as f:
+            donor_type_dict = json.load(f)
+
+        tumor_df.index = ID_tumor['index']
+        tumor_df['Primary_site'] = tumor_df.index.map(donor_type_dict)
+
+        columns = list(column_mapping['columns'])
+        columns.append("Primary_site")
+        tumor_df.columns = columns
+        tumor_df.rename(columns={'MT': 'M'}, inplace=True)
+
+        X = tumor_df.drop('Primary_site', axis=1)
+        y = tumor_df['Primary_site']
 
     else:
-        raise ValueError(f"Unsupported file extension: {file_ext}")
+        # Logica originale per CSV/NPZ
+        file_ext = os.path.splitext(data_path)[-1]
 
+        if file_ext == '.csv':
+            X = pd.read_csv(data_path)
+
+            if 'label' in X.columns:
+                y = X['label']
+                X = X.drop('label', axis=1)
+            else:
+                y = None
+
+        elif file_ext == '.npz':
+            npz = np.load(data_path, allow_pickle=True)
+            X = pd.DataFrame(npz['X'])
+            y = npz['y'] if 'y' in npz.files else None
+
+        else:
+            raise ValueError(f"Unsupported file extension: {file_ext}")
+
+    # Limita righe/colonne se richiesto
     if n_samples is not None:
         X = X.iloc[:n_samples]
         if y is not None:
@@ -130,7 +183,6 @@ def _read_dataset(data_path, n_samples=None, n_features=None):
         X = X.iloc[:, :n_features]
 
     return X, y
-
 
 def normalize_1kpg_continuous(train_df, val_df, test_df=None, eps=1e-8):
     """Normalize 0/1/2 genotypes using allele frequency estimated on train."""
@@ -160,9 +212,9 @@ def load_and_split_data(
     val_size=0.2,
     test_size=0.1,
     n_samples=None,
-    n_features=None
+    n_features=None,data_name=None
 ):
-    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features,data_name=data_name)
     has_labels = y is not None
 
     if split_mode == "train_val":
@@ -214,10 +266,9 @@ def load_and_split_data(
         raise ValueError("split_mode must be 'train_val' or 'train_val_test'")
 
 
-def load_dataset_only(data_path, n_samples=None, n_features=None):
-    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
+def load_dataset_only(data_path=None, n_samples=None, n_features=None, data_name=None):
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features, data_name=data_name)
     return X, y, X.shape[1]
-
 
 def create_dataloaders(X_train, X_val, X_test=None, batch_size=32, num_workers=0):
     train_loader = DataLoader(Create_Dataset(X_train), batch_size=batch_size, shuffle=True)

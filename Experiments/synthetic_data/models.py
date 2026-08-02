@@ -42,11 +42,12 @@ class Encoder(nn.Module):
         super(Encoder, self).__init__()
         self.fc1 = nn.Linear(input_dim, hidden_dim)
         self.fc21 = nn.Linear(hidden_dim, latent_dim)  
+        self.fc22 = nn.Linear(hidden_dim, latent_dim)
 
     def forward(self, x):
         h1 = torch.relu(self.fc1(x))
         mu = self.fc21(h1)
-        logvar = self.fc21(h1)
+        logvar = self.fc22(h1)
         return mu, logvar
 
 class Decoder(nn.Module):

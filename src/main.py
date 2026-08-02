@@ -4,6 +4,7 @@ import sys
 import pandas as pd
 import numpy as np
 import warnings
+import json
 
 from core.estimators import DGDEstimator, ReceptiveVAEEstimator
 from utils.create_dataset import load_and_split_data, load_dataset_only, create_dataloaders
@@ -40,6 +41,8 @@ def main():
     model_name = model
     if model=='vae':
         model_name+='_'+'beta_'+str(args.beta)
+        if args.kl_warmup:
+            model_name+='_'+'klwarmup_'+str(args.kl_warmup_epochs)
     dir_save = create_save_dir(base_path, f'{args.dir_save}/{model_name}/{dataset_name}/')
     save_params(args, dir_save)
 
@@ -52,6 +55,10 @@ def main():
     X_test = None
     y_test = None
     test_loader = None
+
+    if args.data_name=='icgc': 
+        mode='uint8'
+        sample_weights=True
 
     if has_external_test:
         if args.split_mode != "train_val":
@@ -90,7 +97,7 @@ def main():
         else:
             X_train, X_val, y_train, y_val, output_features = load_and_split_data(
                 data_path=train_data_path,
-                split_mode="train_val"
+                split_mode="train_val",data_name=args.data_name
             )
             train_loader, val_loader = create_dataloaders(
                 X_train.values,
@@ -205,6 +212,8 @@ def main():
             device=args.device,
             learning_rate=learning_rate,
             beta=args.beta,
+            kl_warmup=args.kl_warmup,
+            kl_warmup_epochs=args.kl_warmup_epochs,
             data_type=args.data_type,
             n_classes=n_classes,
             class_weights=class_weights,
@@ -255,9 +264,6 @@ def main():
     
 if __name__ == '__main__':
     main()
-    
-
-
 
 
 

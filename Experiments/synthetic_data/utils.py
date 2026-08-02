@@ -336,7 +336,9 @@ def dgd_test(model, test_loader, rep, test_rep, gmm,learning_rate_rep=1e-2, epoc
 
 
 
-def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rate=1e-3, device='cpu', directory='./', patience=10,early_stopping=True):
+def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, beta_warmup=False,
+              beta_warmup_epochs=100,
+              learning_rate=1e-3, device='cpu', directory='./', patience=10, early_stopping=True):
     """
     Train the VAE model.
     """
@@ -347,11 +349,16 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
 
     best_val_mse = float('inf') 
     patience_counter = 0  
-    best_model_state = None  
+    best_model_state = None
 
     stop_training = False  
 
     for epoch in range(epochs):
+
+        if beta_warmup and beta_warmup_epochs > 0:
+            beta_current = beta * min(1.0, epoch / beta_warmup_epochs)
+        else:
+            beta_current = beta
 
         model.train()
         train_mse, train_kl, train_total = 0, 0, 0
@@ -363,7 +370,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
             reconstruction, mu, logvar,z = model(batch_data)
             mse_loss, kl_loss = vae_loss(reconstruction, batch_data, mu, logvar)
             weight_mse=10000
-            loss = kl_loss+mse_loss*weight_mse
+            loss = beta_current * kl_loss + mse_loss*weight_mse
 
             if torch.isnan(loss):
                 print("NaN detected in training loss. Stopping training.")
@@ -394,7 +401,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
 
                 reconstruction, mu, logvar,z = model(batch_data)
                 mse_loss, kl_loss = vae_loss(reconstruction, batch_data, mu, logvar)
-                loss = kl_loss + mse_loss*weight_mse
+                loss = beta_current * kl_loss + mse_loss*weight_mse
 
                 if torch.isnan(loss):
                     print("NaN detected in validation loss. Stopping training.")
@@ -422,7 +429,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
             if val_losses["Mse"][-1] < best_val_mse:
                 best_val_mse = val_losses["Mse"][-1]
                 patience_counter = 0
-                best_model_state = model.state_dict() 
+                best_model_state = model.state_dict()
                 print("Best model updated.")
             else:
                 patience_counter += 1
@@ -433,7 +440,7 @@ def vae_train(model, train_loader, val_loader, epochs=50, beta=1.0, learning_rat
                 break
         else:
             best_val_mse = val_losses["Mse"][-1]
-            best_model_state = model.state_dict()  
+            best_model_state = model.state_dict()
 
 
     os.makedirs(directory, exist_ok=True)
