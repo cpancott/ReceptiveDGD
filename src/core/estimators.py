@@ -200,6 +200,8 @@ class ReceptiveVAEEstimator:
         class_weights,
         loss_override: str = '',sample_weights,
         save_checkpoints: bool = True,
+        kl_warmup: bool = False,
+        kl_warmup_epochs: int = 100,
 
     ) -> None:
         self.input_features = input_features
@@ -213,6 +215,8 @@ class ReceptiveVAEEstimator:
         self.device = device
         self.learning_rate = learning_rate
         self.beta = beta
+        self.kl_warmup = kl_warmup
+        self.kl_warmup_epochs = kl_warmup_epochs
         self.data_type = data_type
         self.n_classes = n_classes
         self.class_weights = class_weights
@@ -256,6 +260,8 @@ class ReceptiveVAEEstimator:
             data_type=self.data_type,
             loss_override=self.loss_override,
             beta=self.beta,
+            kl_warmup=self.kl_warmup,
+            kl_warmup_epochs=self.kl_warmup_epochs,
             sample_weights=self.sample_weights,
             save_checkpoints=self.save_checkpoints,
         )

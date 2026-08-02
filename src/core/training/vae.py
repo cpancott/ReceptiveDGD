@@ -3,12 +3,13 @@ import os
 import pickle
 from tqdm import tqdm
 from utils.loss_factory import get_recon_loss, KL_Loss
+from utils.utils import get_beta
 import numpy as np
 
 
 def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100, directory='./', device='cuda:0',
               class_weights=10, n_classes=1, data_type='binary', loss_override='', beta=0,sample_weights=None,
-              save_checkpoints=True):
+              save_checkpoints=True, kl_warmup=False, kl_warmup_epochs=100):
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=1e-5)
     loss_func = get_recon_loss(data_type=data_type, n_classes=n_classes, class_weights=class_weights, override=loss_override,sample_weights=sample_weights)
     use_non_blocking = str(device).startswith('cuda')
@@ -28,7 +29,8 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
         train_kl = 0
         val_recon = 0
         val_kl = 0
-        print(f'Epoch {epoch+1}/{n_epochs}')
+        beta_t = get_beta(epoch, beta, warmup=kl_warmup, warmup_epochs=kl_warmup_epochs)
+        print(f'Epoch {epoch+1}/{n_epochs} (beta={beta_t:.4f})')
         train_progress_bar = tqdm(train_loader, desc=f'Training Epoch {epoch+1}', leave=False)
 
         for i, (x, index) in enumerate(train_progress_bar):
@@ -43,7 +45,7 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             distrib_loss = KL_Loss(y, x, mu, logvar)
             recon_loss_norm = recon_loss / x.shape[0]
             distrib_loss_norm = distrib_loss / x.shape[0]
-            loss = recon_loss_norm + beta * distrib_loss_norm
+            loss = recon_loss_norm + beta_t * distrib_loss_norm
             if torch.isnan(loss):
                 print(f'NaN detected at epoch {epoch}, batch {i}. Stopping training.')
                 stop_training = True
@@ -51,10 +53,10 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
             loss.backward()
             optim.step()
             train_recon += recon_loss
-            train_kl += beta * distrib_loss
+            train_kl += beta_t * distrib_loss
             train_progress_bar.set_postfix({
                 'Reconstruction Loss': recon_loss_norm.item(),
-                'KL Loss': (beta * distrib_loss_norm).item(),
+                'KL Loss': (beta_t * distrib_loss_norm).item(),
             })
 
         d = len(train_loader.dataset)
@@ -76,12 +78,12 @@ def train_vae(model, train_loader, val_loader, learning_rate=1e-3, n_epochs=100,
                 distrib_loss = KL_Loss(y_val, x_val, mu_val, logvar_val)
                 recon_loss_norm = recon_loss / x_val.shape[0]
                 distrib_loss_norm = distrib_loss / x_val.shape[0]
-                val_loss = recon_loss_norm + beta * distrib_loss_norm
+                val_loss = recon_loss_norm + beta_t * distrib_loss_norm
                 val_recon += recon_loss
-                val_kl += beta * distrib_loss
+                val_kl += beta_t * distrib_loss
                 val_progress_bar.set_postfix({
                     'Reconstruction Loss': recon_loss_norm.item(),
-                    'KL Loss': (beta * distrib_loss_norm).item(),
+                    'KL Loss': (beta_t * distrib_loss_norm).item(),
                 })
 
         d = len(val_loader.dataset)

@@ -35,6 +35,8 @@ def parse_args():
     parser.add_argument('--dropout', type=float, default=0.2)
     parser.add_argument('--hidden_layers', type=int, default=2)
     parser.add_argument('--beta', type=float, default=1.0,help='Beta parameter for KL divergence in VAE and GMM regularization in GMM.')
+    parser.add_argument('--kl_warmup', type=str2bool, default=False, help='kl_warmup_epochs epochs instead of using a fixed beta from the')
+    parser.add_argument('--kl_warmup_epochs', type=int, default=100, help='Number of epochs over which beta ramps linearly from 0 to --beta when --kl_warmup is true. Ignored otherwise.')    
     parser.add_argument('--data_type', type=str, choices=['binary','categorical','continuous','1kpg','1kpg_continuous'], default='binary', help='Input feature type for reconstruction.')
     parser.add_argument('--n_classes', type=int, default=0, help='Number of classes for categorical data (ignored for binary/continuous/1kpg/1kpg_continuous).')
     parser.add_argument('--loss', type=str, default='', help='Optional override: weighted_bce|cross_entropy|mse|binomial_n2. Empty selects by data_type.')
@@ -42,6 +44,8 @@ def parse_args():
     parser.add_argument('--test', action='store_true', default=False, help='Flag to indicate testing mode.')
     parser.add_argument('--sample_weights', action='store_true', default=False, help='Optional path to per-sample weights for reconstruction loss.')
     parser.add_argument('--save_checkpoints', type=str2bool, default=True, help='Whether to save model checkpoints during train/test (true/false).')
+    parser.add_argument('--data_name',default='',type=str)
+
 
     return parser.parse_args()
 
