@@ -44,7 +44,6 @@ def parse_args():
     parser.add_argument('--test', action='store_true', default=False, help='Flag to indicate testing mode.')
     parser.add_argument('--sample_weights', action='store_true', default=False, help='Optional path to per-sample weights for reconstruction loss.')
     parser.add_argument('--save_checkpoints', type=str2bool, default=True, help='Whether to save model checkpoints during train/test (true/false).')
-    parser.add_argument('--data_name',default='',type=str)
 
 
     return parser.parse_args()
