@@ -27,7 +27,7 @@ conda activate DGD_dim_reduction
 pip install -r requirements.txt
 ```
 
-### 1.1 Notebook quickstart (after installation)
+#### 1.1 Notebook quickstart (after installation)
 
 Start with the demo data notebook [notebooks/training_demo.ipynb](notebooks/training_demo.ipynb) to verify everything works end-to-end, then use your own dataset.
 
@@ -46,7 +46,7 @@ Notes:
 - You can run the notebook on demo files first, then replace `X` with your own data loaded from `data/`.
 
 
-## 2 CLI commands
+### 2 CLI commands
 
 Binary (default):
 ```bash
@@ -74,7 +74,7 @@ The training pipeline now supports three input data types via `--data_type`:
 - `categorical`: multi-class discrete features; uses `Weighted_CrossEntropyLoss` on raw logits.
 - `continuous`: real-valued features; uses `MSE` reconstruction loss.
 
-## Usage with NPZ files
+### Usage with NPZ files
 
 * The `.npz` file must contain the **`X`** key, which holds the dataset.
 * If labels are present, they should be stored under the **`y`** key (optional).
