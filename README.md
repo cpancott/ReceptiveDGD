@@ -9,7 +9,7 @@ Recommended flow:
 1. Complete installation first (see below)
 2. Run the example notebook with demo data: [notebooks/training_demo.ipynb](notebooks/training_demo.ipynb).
 3. After that, replace demo data with your own dataset in `data/`.
-4. Keep using the notebook API or switch to CLI commands for more control.
+4. Keep using the notebook API or switch to CLI commands (instructions below).
 
 ## Repository Structure
 
