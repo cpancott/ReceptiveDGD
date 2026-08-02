@@ -56,10 +56,6 @@ def main():
     y_test = None
     test_loader = None
 
-    if args.data_name=='icgc': 
-        mode='uint8'
-        sample_weights=True
-
     if has_external_test:
         if args.split_mode != "train_val":
             warnings.warn('External test dataset provided; overriding --split_mode and using a train/val split for training data.')
@@ -97,7 +93,7 @@ def main():
         else:
             X_train, X_val, y_train, y_val, output_features = load_and_split_data(
                 data_path=train_data_path,
-                split_mode="train_val",data_name=args.data_name
+                split_mode="train_val"
             )
             train_loader, val_loader = create_dataloaders(
                 X_train.values,
