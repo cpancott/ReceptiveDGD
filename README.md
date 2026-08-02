@@ -46,7 +46,7 @@ pip install -r requirements.txt
 
 ### 1.1 Notebook quickstart (after installation)
 
-Start with the demo data to verify everything works end-to-end, then move to your own dataset.
+Start with the demo data notebook [notebooks/training_demo.ipynb](notebooks/training_demo.ipynb) to verify everything works end-to-end, then use your own dataset.
 
 ```python
 from src import ReceptiveDGD
