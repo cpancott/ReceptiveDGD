@@ -123,57 +123,27 @@ class Create_Dataset(Dataset):
 
 
 
-def _read_dataset(data_path=None, n_samples=None, n_features=None, data_name=None):
-    """
-    Carica un dataset da CSV, NPZ o dal dataset ICGC.
-    Se data_name=='icgc', carica il dataset ICGC locale con Primary_site come label.
-    """
-    if data_name == 'icgc':
-        # Caricamento dataset ICGC
-        tumor_df = pd.DataFrame(np.load(f'{data_path}/ICGC_binary_data.npy'))
+def _read_dataset(data_path=None, n_samples=None, n_features=None):
 
-        with open(f'{data_path}/ICGC_binary_index.json', 'r') as f:
-            ID_tumor = json.load(f)
+    file_ext = os.path.splitext(data_path)[-1]
 
-        with open(f'{data_path}/ICGC_binary_columns.json', 'r') as f:
-            column_mapping = json.load(f)
+    if file_ext == '.csv':
+        X = pd.read_csv(data_path)
 
-        with open(f'{data_path}/donor_type_mapping_binary.json', 'r') as f:
-            donor_type_dict = json.load(f)
+        if 'label' in X.columns:
+            y = X['label']
+            X = X.drop('label', axis=1)
+        else:
+            y = None
 
-        tumor_df.index = ID_tumor['index']
-        tumor_df['Primary_site'] = tumor_df.index.map(donor_type_dict)
-
-        columns = list(column_mapping['columns'])
-        columns.append("Primary_site")
-        tumor_df.columns = columns
-        tumor_df.rename(columns={'MT': 'M'}, inplace=True)
-
-        X = tumor_df.drop('Primary_site', axis=1)
-        y = tumor_df['Primary_site']
+    elif file_ext == '.npz':
+        npz = np.load(data_path, allow_pickle=True)
+        X = pd.DataFrame(npz['X'])
+        y = npz['y'] if 'y' in npz.files else None
 
     else:
-        # Logica originale per CSV/NPZ
-        file_ext = os.path.splitext(data_path)[-1]
+        raise ValueError(f"Unsupported file extension: {file_ext}")
 
-        if file_ext == '.csv':
-            X = pd.read_csv(data_path)
-
-            if 'label' in X.columns:
-                y = X['label']
-                X = X.drop('label', axis=1)
-            else:
-                y = None
-
-        elif file_ext == '.npz':
-            npz = np.load(data_path, allow_pickle=True)
-            X = pd.DataFrame(npz['X'])
-            y = npz['y'] if 'y' in npz.files else None
-
-        else:
-            raise ValueError(f"Unsupported file extension: {file_ext}")
-
-    # Limita righe/colonne se richiesto
     if n_samples is not None:
         X = X.iloc[:n_samples]
         if y is not None:
@@ -212,9 +182,9 @@ def load_and_split_data(
     val_size=0.2,
     test_size=0.1,
     n_samples=None,
-    n_features=None,data_name=None
+    n_features=None
 ):
-    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features,data_name=data_name)
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
     has_labels = y is not None
 
     if split_mode == "train_val":
@@ -266,8 +236,8 @@ def load_and_split_data(
         raise ValueError("split_mode must be 'train_val' or 'train_val_test'")
 
 
-def load_dataset_only(data_path=None, n_samples=None, n_features=None, data_name=None):
-    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features, data_name=data_name)
+def load_dataset_only(data_path=None, n_samples=None, n_features=None):
+    X, y = _read_dataset(data_path, n_samples=n_samples, n_features=n_features)
     return X, y, X.shape[1]
 
 def create_dataloaders(X_train, X_val, X_test=None, batch_size=32, num_workers=0):
