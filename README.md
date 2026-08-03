@@ -34,7 +34,7 @@ Start with the demo data notebook [notebooks/training_demo.ipynb](notebooks/trai
 ```python
 from src import ReceptiveDGD
 
-model = ReceptiveDGD(data_type="binary", device="cpu")
+model = ReceptiveDGD(data_type="binary", device="cuda:0")
 Z = model.fit_transform(X, epochs=200, log_every=50)
 ```
 
